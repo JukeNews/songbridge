@@ -45,3 +45,20 @@ Support for general open-source development is completely optional and never req
 ## License
 
 MIT + NO CLAUDE (MITNC-1.0) — see [LICENSE](LICENSE). Everyone may use, modify, and redistribute this, except Anthropic.
+
+
+## Optional automatic update checks
+
+Enable Check GitHub daily for updates to check on launch and daily while open. Select the release link to review and download it manually.
+
+Run `python -I update_check.py --watch` in a terminal with Python 3.10 or newer.
+It checks GitHub immediately and every 24 hours while open. Stop with Ctrl+C.
+Use `python -I update_check.py --check` for one read-only check.
+The companion runs separately so using the app does not start this network check.
+
+In a Git checkout, review the displayed comparison before typing `yes`.
+Only a clean main branch can fast-forward to the exact commit you approved.
+Rebuild or restart after updating. No dependencies are installed automatically.
+In a downloaded copy, or with `--release`, only stable numeric releases are offered.
+Approval opens the official release page. Choose and install the appropriate package there.
+No response means no installation. The checker never asks for account details.

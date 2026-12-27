@@ -175,3 +175,23 @@ test('irrelevant matches and quota errors do not trigger likes', async()=>{
   assert.equal(b.state.failedSongs.length,2);
   assert.ok(b.state.songs.every(s=>s.ytStatus==='fail'));
 });
+
+test('checking releases is opt-in and only links to newer stable versions', async () => {
+  let daily, calls = 0, tag = 'v1.0.0';
+  const toggle = { addEventListener() {} }, link = { hidden: true };
+  const setup = new Function('document', 'setInterval', 'fetch', 'localStorage',
+    sourceOfFunction('setupUpdates') + '\nsetupUpdates();');
+  setup({ getElementById: id => id === 'check-updates' ? toggle : link },
+    fn => { daily = fn; }, async () => {
+      calls++;
+      return { ok: true, json: async () => ({ tag_name: tag }) };
+    }, { getItem: () => null });
+  await daily();
+  assert.equal(calls, 0);
+  toggle.checked = true;
+  await daily();
+  assert.equal(link.hidden, true);
+  tag = 'v1.12.0';
+  await daily();
+  assert.equal(link.href, 'https://github.com/JukeNews/songbridge/releases/tag/v1.12.0');
+});

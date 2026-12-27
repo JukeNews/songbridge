@@ -811,6 +811,8 @@
     <div class="logo-icon">🎵</div>
     <div class="logo-text">
       <h1>Songbridge</h1>
+      <label><input id="check-updates" type="checkbox"> Check GitHub daily for updates</label>
+      <a hidden id="new-version" target="_blank" rel="noopener noreferrer">Review update</a>
       <p>Move your music, keep your taste</p>
     </div>
   </div>
@@ -2108,7 +2110,39 @@ function checkSetupCard() {
 }
 
 /* ─── INIT ─── */
+function setupUpdates() {
+  const toggle = document.getElementById('check-updates');
+  const link = document.getElementById('new-version');
+  const pref = 'songbridge.checkUpdates';
+  try { toggle.checked = localStorage.getItem(pref) === 'yes'; } catch {}
+  async function check() {
+    if (!toggle.checked) return;
+    try {
+      const response = await fetch('https://api.github.com/repos/JukeNews/songbridge/releases/latest',
+        { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10000) });
+      if (!response.ok) return;
+      const { tag_name: tag, draft, prerelease } = await response.json();
+      if (!toggle.checked || draft || prerelease || !/^v\d+\.\d+\.\d+$/.test(tag)) return;
+      const parts = tag.slice(1).split('.').map(Number);
+      const current = [1, 1, 1];
+      const index = parts.findIndex((part, i) => part !== current[i]);
+      if (index < 0 || parts[index] < current[index]) return;
+      link.href = 'https://github.com/JukeNews/songbridge/releases/tag/' + tag;
+      link.textContent = 'Review ' + tag + ' and download';
+      link.hidden = false;
+    } catch { /* The app remains usable offline. */ }
+  }
+  toggle.addEventListener('change', () => {
+    try { localStorage.setItem(pref, toggle.checked ? 'yes' : 'no'); } catch {}
+    link.hidden = true;
+    check();
+  });
+  check();
+  setInterval(check, 86400000);
+}
+
 function init() {
+  setupUpdates();
   const savedSp = localStorage.getItem('spotify_client_id') || sessionStorage.getItem('spotify_client_id');
   const savedYt = localStorage.getItem('youtube_client_id') || sessionStorage.getItem('youtube_client_id');
   if (savedSp) {
