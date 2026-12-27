@@ -399,6 +399,7 @@
     transition: border-color .2s;
   }
 
+  .config-input:focus-visible, .search-input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .search-input:focus { border-color: var(--border2); }
   .search-input::placeholder { color: var(--text3); }
 
@@ -856,7 +857,7 @@
       <ol>
         <li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank">developer.spotify.com/dashboard</a></li>
         <li>Create an app → copy the <strong>Client ID</strong></li>
-        <li>Add <code style="font-size:.75rem;background:var(--bg4);padding:1px 4px;border-radius:3px">http://localhost</code> (or this page URL) as Redirect URI</li>
+        <li>Add <code style="font-size:.75rem;background:var(--bg4);padding:1px 4px;border-radius:3px">http://127.0.0.1:8000/</code> (or this page URL) as Redirect URI</li>
       </ol>
     </div>
     <div class="setup-service">
@@ -872,11 +873,11 @@
 
 <div class="config-inputs" id="config-inputs">
   <div class="config-row">
-    <label>Spotify Client ID</label>
+    <label for="cfg-spotify-id">Spotify Client ID</label>
     <input class="config-input" id="cfg-spotify-id" type="text" placeholder="Paste your Spotify client ID here…" autocomplete="off">
   </div>
   <div class="config-row">
-    <label>YouTube Client ID</label>
+    <label for="cfg-yt-id">YouTube Client ID</label>
     <input class="config-input" id="cfg-yt-id" type="text" placeholder="Paste your Google/YouTube client ID here…" autocomplete="off">
   </div>
 </div>
@@ -930,7 +931,7 @@
       </div>
 
       <div class="song-controls" id="song-controls" style="display:none">
-        <input class="search-input" id="search-input" type="text" placeholder="Search songs or artists…" oninput="filterSongs()">
+        <input class="search-input" id="search-input" aria-label="Search songs or artists" type="text" placeholder="Search songs or artists…" oninput="filterSongs()">
         <span class="count-badge" id="count-badge">0 songs</span>
       </div>
 
@@ -993,7 +994,8 @@
     </div>
 
     <!-- Alerts -->
-    <div class="alert alert-error" id="alert-token">
+    <div class="alert alert-error" id="alert-auth" role="alert">Connection failed. Please reconnect the account.</div>
+    <div class="alert alert-error" id="alert-token" role="alert">
       <span class="alert-icon">⚠️</span>
       <div>
         Session expired.
@@ -1077,7 +1079,7 @@
             <div class="user-service">Spotify (Target)</div>
           </div>
         </div>
-        <p style="font-size:.75rem;color:var(--text2)">Ready to save exact tracks to this Spotify account's Liked Songs (50 per request).</p>
+        <p style="font-size:.75rem;color:var(--text2)">Ready to save exact tracks to this Spotify account's Liked Songs (40 per request).</p>
       </div>
     </div>
 
@@ -1273,7 +1275,6 @@ async function exchangeSpotifyTargetCode(code) {
   if (!res.ok) throw new Error('Target Spotify token exchange failed');
   const data = await res.json();
   state.spotifyTargetToken = data.access_token;
-  sessionStorage.setItem('spotify_target_token', data.access_token);
   sessionStorage.removeItem('spotify_target_verifier');
 }
 
@@ -1298,7 +1299,7 @@ function showSpotifyTargetConnected() {
   document.getElementById('sp-target-connected-state').style.display = 'block';
 }
 
-/* ─── SPOTIFY → SPOTIFY TRANSFER (50 tracks per batch) ─── */
+/* ─── SPOTIFY → SPOTIFY TRANSFER (40 tracks per batch) ─── */
 window.transferToSpotify = async function() {
   if (!state.spotifyTargetToken) {
     alert('Connect a target Spotify account first in the right panel.');
@@ -1308,6 +1309,7 @@ window.transferToSpotify = async function() {
   if (!selected.length || state.isTransferring) return;
 
   state.isTransferring = true;
+  document.getElementById('failed-section').classList.remove('visible');
   state.failedSongs = [];
   state.successCount = 0;
   state.lastTransfer = 'spotify';
@@ -1317,18 +1319,22 @@ window.transferToSpotify = async function() {
   showEl('yt-progress-wrap');
   setEl('yt-progress-label', 'Saving to target Spotify…');
 
-  const BATCH = 50;
+  const BATCH = 40;
   let done = 0;
   for (let i = 0; i < selected.length; i += BATCH) {
     const batch = selected.slice(i, i + BATCH);
-    const ids = batch.map(s => s.id).join(',');
+    const uris = batch.map(s => 'spotify:track:' + s.id).join(',');
     try {
-      await apiFetch(`https://api.spotify.com/v1/me/tracks?ids=${encodeURIComponent(ids)}`, {
+      await apiFetch(`https://api.spotify.com/v1/me/library?uris=${encodeURIComponent(uris)}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${state.spotifyTargetToken}` },
       });
       batch.forEach(s => { s.ytStatus = 'ok'; state.successCount++; });
     } catch (err) {
+      if (err.message === 'TOKEN_EXPIRED') {
+        interruptTransfer(selected.slice(i));
+        return;
+      }
       batch.forEach(s => { s.ytStatus = 'fail'; state.failedSongs.push(s); });
     }
     done += batch.length;
@@ -1451,6 +1457,11 @@ async function apiFetch(url, options = {}, retries = CONFIG.MAX_RETRIES) {
       const res = await fetch(url, options);
 
       if (res.status === 401) {
+        const reconnect = document.querySelector('#alert-token button');
+        const target = url.startsWith('https://api.spotify.com/v1/me/library?');
+        const youtube = url.startsWith('https://www.googleapis.com/');
+        reconnect.onclick = target ? window.connectSpotifyTarget : youtube ? window.connectYoutube : window.connectSpotify;
+        reconnect.textContent = target ? 'Reconnect target Spotify' : youtube ? 'Reconnect YouTube' : 'Reconnect source Spotify';
         showAlert('alert-token');
         throw new Error('TOKEN_EXPIRED');
       }
@@ -1577,9 +1588,9 @@ function renderSongList() {
 
     html += `
       <div class="song-row" onclick="toggleSong(${songIndex})">
-        <input class="song-cb" type="checkbox" ${s.checked?'checked':''} onclick="event.stopPropagation()" onchange="toggleSong(${songIndex})">
+        <input class="song-cb" aria-label="Select ${escHtml(s.title)} by ${escHtml(s.artist)}" type="checkbox" ${s.checked?'checked':''} onclick="event.stopPropagation()" onchange="toggleSong(${songIndex})">
         <div class="song-art">
-          ${s.imageUrl ? `<img src="${s.imageUrl}" alt="" loading="lazy">` : '🎵'}
+          ${s.imageUrl ? `<img src="${escHtml(s.imageUrl)}" alt="" loading="lazy">` : '🎵'}
         </div>
         <div class="song-info">
           <div class="song-title">${escHtml(s.title)}</div>
@@ -1656,7 +1667,9 @@ async function pickYoutubeMatch(song) {
         let score = 0;
         const sTitle = song.title.toLowerCase();
         const sArtist = song.artist.toLowerCase();
-        if (title.includes(sTitle)) score += 3;
+        if (!sTitle.trim() || !sArtist.trim() || !title.includes(sTitle) ||
+            !(title.includes(sArtist) || channel.includes(sArtist))) continue;
+        score += 3;
         if (title.includes(sArtist) || channel.includes(sArtist)) score += 2;
         if (song.album && title.includes(song.album.toLowerCase())) score += 1;
         // Prefer official/topic channels slightly
@@ -1668,7 +1681,8 @@ async function pickYoutubeMatch(song) {
       }
       if (bestScore >= 4) break; // good enough
     } catch (e) {
-      // continue to next query
+      if (e.message === 'TOKEN_EXPIRED' || e.message === 'QUOTA_EXCEEDED') throw e;
+      // Try another query for transient search failures.
     }
   }
   return best;
@@ -1687,6 +1701,7 @@ window.transferToYoutube = async function() {
 
   hideAllAlerts();
   state.isTransferring = true;
+  document.getElementById('failed-section').classList.remove('visible');
   state.failedSongs = [];
   state.successCount = 0;
   state.lastTransfer = 'youtube';
@@ -1726,8 +1741,7 @@ window.transferToYoutube = async function() {
       }
     } catch (err) {
       if (err.message === 'QUOTA_EXCEEDED' || err.message === 'TOKEN_EXPIRED') {
-        state.isTransferring = false;
-        setTransferButtonsDisabled(false);
+        interruptTransfer(selected.slice(i));
         return;
       }
       song.ytStatus = 'fail';
@@ -1797,6 +1811,20 @@ window.transferAll = function() {
 };
 
 /* ─── FAILED SONGS ─── */
+function interruptTransfer(remaining) {
+  for (const song of remaining) {
+    song.ytStatus = 'fail';
+    state.failedSongs.push(song);
+  }
+  state.isTransferring = false;
+  setTransferButtonsDisabled(false);
+  setEl('yt-progress-label', 'Transfer interrupted. Remaining tracks are in the retry list.');
+  setEl('stat-success', state.successCount);
+  setEl('stat-failed', state.failedSongs.length);
+  updateSongStatuses();
+  renderFailedList();
+}
+
 function renderFailedList() {
   const section = document.getElementById('failed-section');
   const list = document.getElementById('failed-list');
@@ -1812,12 +1840,13 @@ window.retryFailed = async function() {
   // Temporarily treat failed as the selected set
   const prevChecked = state.songs.map(s => s.checked);
   state.songs.forEach(s => s.checked = state.failedSongs.includes(s));
-  state.failedSongs = [];
-  document.getElementById('failed-section').classList.remove('visible');
-  await transferToYoutube();
-  // restore checked state
-  state.songs.forEach((s, i) => s.checked = prevChecked[i]);
-  renderSongList();
+  try {
+    if (state.lastTransfer === 'spotify') await window.transferToSpotify();
+    else await window.transferToYoutube();
+  } finally {
+    state.songs.forEach((s, i) => s.checked = prevChecked[i]);
+    renderSongList();
+  }
   updateCountBadge();
 };
 
@@ -1841,9 +1870,7 @@ function showSuccess() {
     ? 'Songs added to Spotify'
     : 'Songs added to YouTube');
 
-  if (state.failedSongs.length > 0) {
-    document.getElementById('btn-dl-failed').style.display = 'flex';
-  }
+  document.getElementById('btn-dl-failed').style.display = state.failedSongs.length ? 'flex' : 'none';
 
   document.getElementById('success-overlay').classList.add('visible');
 
@@ -1874,6 +1901,7 @@ function showSuccess() {
 window.resetApp = function() {
   document.getElementById('success-overlay').classList.remove('visible');
   state.songs.forEach(s => { s.ytStatus = null; });
+  document.getElementById('failed-section').classList.remove('visible');
   state.failedSongs = [];
   state.successCount = 0;
   document.getElementById('stat-grid').style.display = 'none';
@@ -1927,14 +1955,14 @@ async function handleOAuthCallback() {
   const code = params.get('code');
   const pending = sessionStorage.getItem('oauth_pending');
 
-  if (!code || !pending) return;
+  if (!code && !params.has('error')) return;
 
   // Clean URL
   window.history.replaceState({}, '', window.location.pathname);
   sessionStorage.removeItem('oauth_pending');
 
-  if (!verifyOAuthState(params)) {
-    console.error('OAuth callback rejected: state mismatch');
+  if (!verifyOAuthState(params) || !code || !['spotify', 'spotify_target', 'youtube'].includes(pending)) {
+    showAlert('alert-auth');
     return;
   }
 
@@ -1946,13 +1974,6 @@ async function handleOAuthCallback() {
       await loadSpotifyProfile();
       await fetchLikedSongs();
     } else if (pending === 'spotify_target') {
-      const savedSrc = sessionStorage.getItem('spotify_source_token');
-      if (savedSrc) {
-        state.spotifyToken = savedSrc;
-        showSpotifyConnected();
-        await loadSpotifyProfile();
-        await fetchLikedSongs();
-      }
       await exchangeSpotifyTargetCode(code);
       showSpotifyTargetConnected();
       await loadSpotifyTargetProfile();
@@ -1961,8 +1982,17 @@ async function handleOAuthCallback() {
       showYoutubeConnected();
       await loadYoutubeProfile();
     }
+    if (pending !== 'spotify') {
+      const savedSrc = sessionStorage.getItem('spotify_source_token');
+      if (savedSrc) {
+        state.spotifyToken = savedSrc;
+        showSpotifyConnected();
+        await loadSpotifyProfile();
+        await fetchLikedSongs();
+      }
+    }
   } catch(err) {
-    console.error('OAuth error:', err);
+    showAlert('alert-auth');
   }
 }
 
@@ -2026,7 +2056,7 @@ function updateStepIndicator(step) {
 function showAlert(id) { document.getElementById(id)?.classList.add('visible'); }
 function hideAlert(id) { document.getElementById(id)?.classList.remove('visible'); }
 function hideAllAlerts() {
-  ['alert-token','alert-quota','alert-network','alert-no-yt'].forEach(hideAlert);
+  ['alert-auth','alert-token','alert-quota','alert-network','alert-no-yt'].forEach(hideAlert);
 }
 
 function showEl(id) { const el = document.getElementById(id); if(el) el.style.display = 'block'; }

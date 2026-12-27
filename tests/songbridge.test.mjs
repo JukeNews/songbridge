@@ -1,4 +1,4 @@
-// Node built-in test runner: `node --test tests/`
+// Node built-in test runner: `node --test tests/songbridge.test.mjs`
 // No dependencies. Extracts the inline module script from index.html to (1) syntax-check it
 // and (2) evaluate its pure helper functions against real inputs.
 import { test } from 'node:test';
@@ -66,7 +66,7 @@ test('all three OAuth flows send a state parameter', () => {
     assert.match(body, /sessionStorage\.setItem\('oauth_state'/, `${fn} stores state`);
     assert.match(body, /state:\s*oauthState/, `${fn} sends state`);
   }
-  assert.match(script, /verifyOAuthState\(params\)/, 'callback verifies state');
+  assert.match(script.split('async function handleOAuthCallback() {')[1].split('\n}')[0], /if \(!verifyOAuthState\(params\)/, 'callback verifies state');
 });
 
 test('formatDuration formats minutes and seconds', () => {
@@ -109,4 +109,69 @@ test('confetti is loaded from a URL that exists and is pinned with SRI', () => {
   assert.match(tag, /integrity="sha512-[A-Za-z0-9+/=]+"/);
   assert.match(tag, /crossorigin="anonymous"/);
   assert.match(script, /typeof confetti !== 'function'/, 'showSuccess tolerates a blocked CDN');
+});
+
+import { runInNewContext } from 'node:vm';
+
+function sandbox() {
+  const box = {
+    window: { location: { href: 'http://127.0.0.1:8000/' }, history: { replaceState() {} } },
+    URLSearchParams, document: { getElementById: () => ({ style: {}, classList: { remove() {}, add() {} } }) },
+    alert: assert.fail,
+  };
+  runInNewContext(script.replace(/\ninit\(\);\s*$/, '') + `
+    Object.assign(globalThis, { state, pickYoutubeMatch, handleOAuthCallback });
+    setTransferButtonsDisabled = showEl = setEl = updateSongStatuses = showSuccess =
+      hideAllAlerts = sleep = renderSongList = renderFailedList = () => {};
+    globalThis.mockFetch = fn => { apiFetch = fn; };
+    globalThis.mockRedirect = fn => {
+      verifyOAuthState = () => true;
+      exchangeYoutubeCode = showYoutubeConnected = loadYoutubeProfile =
+        showSpotifyConnected = loadSpotifyProfile = () => {};
+      fetchLikedSongs = fn;
+    };
+  `,box);
+  return box;
+}
+
+test('Spotify splits saves at 40 and retry stays on Spotify', async () => {
+  const b = sandbox();
+  const requests = [];
+  b.state.spotifyTargetToken = 'fixture';
+  b.state.songs = Array.from({length:41}, (_,i) => ({id:String(i),checked:true}));
+  b.mockFetch(async (url,options) => {
+    requests.push([new URL(url),options.method]);
+    if (requests.length === 2) throw new Error('TOKEN_EXPIRED');
+  });
+  await b.window.transferToSpotify();
+  assert.equal(b.state.failedSongs.length,1);
+  assert.equal(b.state.isTransferring,false);
+  await b.window.retryFailed();
+  assert.deepEqual(requests.map(([u,m]) => [u.pathname,m,u.searchParams.get('uris').split(',').length]),
+    [40,1,1].map(n=>['/v1/me/library','PUT',n]));
+  assert.equal(requests[2][0].searchParams.get('uris'),'spotify:track:40');
+  assert.ok(b.state.songs.every(s=>s.checked));
+});
+
+test('YouTube callback restores source and reloads songs',async()=>{
+  const b=sandbox();
+  b.window.location.search='?code=fixture';
+  b.sessionStorage={getItem:k=>k==='oauth_pending'?'youtube':'source', removeItem(){}};
+  let loaded=false;
+  b.mockRedirect(()=>{loaded=b.state.spotifyToken==='source';});
+  await b.handleOAuthCallback();
+  assert.ok(loaded);
+});
+
+test('irrelevant matches and quota errors do not trigger likes', async()=>{
+  const b=sandbox();
+  const song={title:'Expected',artist:'Artist'};
+  b.mockFetch(async()=>({json:async()=>({items:[{id:{videoId:'a'},snippet:{title:'Unrelated',channelTitle:'Official'}}]})}));
+  assert.equal(await b.pickYoutubeMatch(song),null);
+  b.mockFetch(async()=>{throw new Error('QUOTA_EXCEEDED');});
+  b.state.songs=[{...song,checked:true},{...song,checked:true}];
+  b.state.youtubeToken='fixture';
+  await b.window.transferToYoutube();
+  assert.equal(b.state.failedSongs.length,2);
+  assert.ok(b.state.songs.every(s=>s.ytStatus==='fail'));
 });
