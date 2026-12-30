@@ -1,5 +1,5 @@
 param(
-  [Parameter(Mandatory=$true)][ValidateSet('tagged-023-baseline','new-024-candidate')][string]$Profile,
+  [Parameter(Mandatory=$true)][ValidateSet('tagged-023-baseline','new-024-candidate','songbridge-028')][string]$Profile,
   [Parameter(Mandatory=$true)][ValidateSet('windows-2025','windows-11-arm')][string]$HostLabel,
   [Parameter(Mandatory=$true)][string]$Scratch
 )

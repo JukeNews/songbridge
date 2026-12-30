@@ -25,7 +25,7 @@ Nothing in the browser transfer flow, updater, or its tests is replaced.
 
 ## Test with synthetic data
 
-With the official, hash-verified Blood 0.0.24 toolchain and Clang/LLD 19.1.7:
+This migration branch pins Blood 0.0.28. It does not re-label the .23 release or the working .24 experiment. With the official, hash-verified Blood 0.0.28 toolchain and Clang/LLD 19.1.7:
 
 ```sh
 blood check
@@ -49,7 +49,6 @@ disposable build profiles, two independent builds, and the portable synthetic
 CLI verifier. Browser regression tests run separately. It does not upload
 executables, use account credentials, publish releases or deploy the app.
 Windows x64 requires the separately staged, architecture-checked official
-compiler and real Windows developer environment; this review has not executed
-on Windows. The portable verifier alone cannot certify the compiler or host.
+compiler and real Windows developer environment; the branch workflow exercises the packaged executable with file-backed and genuine live-pipe input. Check its result for the commit you use. The portable verifier alone cannot certify the compiler or host.
 
 The repository's existing LICENSE applies unchanged.

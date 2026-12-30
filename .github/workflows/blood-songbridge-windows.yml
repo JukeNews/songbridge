@@ -1,9 +1,8 @@
-# REVIEW ONLY. Requires separately approved exact source dependencies;
-# not part of the sealed R3 Linux-only branch overlay. No native ARM64 claim or upload.
+# Branch-only AMD64 migration proofs, no upload, deployment or production change.
 name: SongBridge Blood Windows x64 experimental smoke
 on:
   push:
-    branches: ['experiment/blood-024-songbridge']
+    branches: ['experiment/blood-028-songbridge']
     paths:
       - 'blood/songbridge_core/**'
       - 'tools/blood/songbridge/**'
@@ -13,7 +12,7 @@ permissions:
   contents: read
 jobs:
   experimental-windows-x64-smoke:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-024-songbridge'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-028-songbridge'
     runs-on: windows-2025
     timeout-minutes: 45
     env:
@@ -35,7 +34,7 @@ jobs:
         shell: pwsh
         run: |
           $scratch = Join-Path $env:RUNNER_TEMP ("song-blood-" + [Guid]::NewGuid().ToString("N").Substring(0,8))
-          & pwsh -NoProfile -File .\tools\blood\shared\windows\example\run-hosted.ps1 -Profile new-024-candidate -HostLabel windows-2025 -Scratch $scratch
+          & pwsh -NoProfile -File .\tools\blood\shared\windows\example\run-hosted.ps1 -Profile songbridge-028 -HostLabel windows-2025 -Scratch $scratch
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & pwsh -NoProfile -File .\tools\blood\songbridge\run-song-hosted.ps1 -Scratch $scratch -Checkout $env:GITHUB_WORKSPACE
           exit $LASTEXITCODE

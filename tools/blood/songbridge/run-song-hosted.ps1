@@ -1,4 +1,4 @@
-# Review-only SongBridge .24 gate; exact shared R5 process-only SDK bootstrap reused.
+# Experimental SongBridge .28 gate; exact shared R5 process-only SDK bootstrap reused.
 param(
   [Parameter(Mandatory=$true)][string]$Scratch,
   [Parameter(Mandatory=$true)][string]$Checkout
@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 $Shared = Join-Path (Split-Path -Parent $PSScriptRoot) 'shared'
 $Kit = Join-Path $Shared 'windows'
 $Engine = Join-Path $Shared 'engine'
-$Version = '0.0.24'
+$Version = '0.0.28'
 $Proof = Join-Path $Scratch 'proof'
 $Archive = Join-Path $Scratch "blood-$Version-windows-x86_64.zip"
 if (!(Test-Path -LiteralPath (Join-Path $Proof 'receipt.json'))) { throw 'Missing actual first-stage compiler fixture receipt' }

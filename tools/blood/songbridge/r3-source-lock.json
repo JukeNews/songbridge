@@ -1,7 +1,6 @@
 {
   "current_main": "36965367b6136c571a9c7df3acc9012c81fc842d",
   "base_tree": "da0df7ad6074b4deb2ce984c698e1891ac29de31",
-  "expected_linux_overlay_tree": "7e6d8fdb1f68c579b1cd6abf77bc519c9cab2441",
   "existing_023_release_tag": "c15013658ce51b090d7caef4321f0b5dfec5dc52",
   "main_unchanged": {
     ".gitignore": "ff950e0a43063ef60660e87902ecfce6b25de9bc8ac851f714bbb8af79492cbf",
@@ -12,15 +11,17 @@
     "tests/songbridge.test.mjs": "729780dc63072014c8519eb657ab5fed43610cb5ca52de38d57801d192bcedaa",
     "update_check.py": "389844255108d205cc9258eff999f4f2c79f50fe0c59637aed8f0a9a0e306850"
   },
-  "proposal_branch": "experiment/blood-024-songbridge",
+  "proposal_branch": "experiment/blood-028-songbridge",
   "proposed_additions_only": {
-    ".github/workflows/blood-core-candidate.yml": "1365bfe7e107bad7927fea1b74388549da461fb969dca8db0a763a0e527fec07",
+    ".github/workflows/blood-core-candidate.yml": "df750e7034e92924b3900dff459488a77937acb6e4f1e1c1d4b23691f22e031b",
     "blood/songbridge_core/.gitignore": "0baf5fc3bb69e0f9c01b3bb9d3f415c3b4805c8ce8bb3d0e23b70f1648396980",
-    "blood/songbridge_core/README.md": "0170a3c7ec3b430f41aec81a4f3df9c5450f834cc5d0d65ae05ecac1655e9161",
+    "blood/songbridge_core/README.md": "6ca743a81b9b95189ece2b629583ac922578b8737a2bb8ee614e8f51258c01f3",
     "blood/songbridge_core/lib.blood": "c6f4f8285066ae3958848813decea3a2a635be2af938d6f25317434a38122835",
     "blood/songbridge_core/main.blood": "2ab42206d15f0854a633f0f64abbc0c5289c1c030f180d446d985950ff67a91b",
     "blood/songbridge_core/package.blood": "3dede13a0e47cd8ec668fa34e1c93d7e306365e410c9de1990f5d250a99b5f45",
     "blood/songbridge_core/verify_candidate.py": "87ff1a1ff0342972de0ac330b86faa98abfa4dfd48034391c48644fabfdf45a3"
   },
-  "repository": "JukeNews/songbridge"
+  "repository": "JukeNews/songbridge",
+  "predecessor_024_head": "b8cac867a7af168304a707b76d9a47ff9be1e83f",
+  "predecessor_024_linux_overlay_tree": "7e6d8fdb1f68c579b1cd6abf77bc519c9cab2441"
 }

@@ -47,11 +47,36 @@
       },
       "abi": "x86_64-pc-windows-msvc",
       "experimental": true
+    },
+    "0.0.28": {
+      "archive_url": "https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-windows-x86_64.zip",
+      "archive_bytes": 129425723,
+      "archive_sha256": "096ab95093b94792736121437f43f5eed7a240d14030196c126db79dd1f6aa0b",
+      "exe": {
+        "bin/bdev.exe": {
+          "bytes": 7275440,
+          "sha256": "bf9baff7619c024cca998d90d33037979a6546042cc943142bc5b5cb5d380b68",
+          "machine": 34404
+        },
+        "bin/blood.exe": {
+          "bytes": 49338288,
+          "sha256": "e2a1d678905cff4d0b4b49f8431a51142958643cea372db82a0faef96617b911",
+          "machine": 34404
+        }
+      },
+      "notices": {
+        "LICENSE": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
+        "THIRD-PARTY-NOTICES.md": "64e61d840d0c7d7ed629eccf392f2845a9e1ab32f03d3ea94bc3eb0575fc179d",
+        "UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+      },
+      "abi": "x86_64-pc-windows-msvc",
+      "experimental": true
     }
   },
   "profiles": {
     "tagged-023-baseline": "0.0.23",
-    "new-024-candidate": "0.0.24"
+    "new-024-candidate": "0.0.24",
+    "songbridge-028": "0.0.28"
   },
   "allowed_hosts": {
     "windows-2025": 34404,

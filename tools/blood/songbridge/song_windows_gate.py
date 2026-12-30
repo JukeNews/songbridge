@@ -11,7 +11,7 @@ ROWCAP=50000
 X64=0x8664
 PEER_LOCK_SHA='91854df61ef4d6880e068de517130f109a0bb3555c5bf73ca3dff237dc8d89f7'
 PEER_RECEIPT_SHA='b6edf0fa86c9c55df3ff94139c6e7084f2b2540d96dc921b40d8b5570a8bc45c'
-R3_LOCK_SHA='8040aff0ad0406e590ee44d280ca296f3358490f4f5de416fb1500364c05057a'
+R3_LOCK_SHA='8744a0e53f7da29c166c8bd63cda7ee0703dd448a03f9263fc6ab81c87c789ca'
 PORTABLE_SHA='87ff1a1ff0342972de0ac330b86faa98abfa4dfd48034391c48644fabfdf45a3'
 SOURCE_PINS={'lib.blood':'c6f4f8285066ae3958848813decea3a2a635be2af938d6f25317434a38122835',
  'main.blood':'2ab42206d15f0854a633f0f64abbc0c5289c1c030f180d446d985950ff67a91b',
@@ -35,7 +35,7 @@ def read_pinned(root,rel,expected,limit=2*1024*1024):
 def source_snapshot(root,lock_bytes):
  need(sha(lock_bytes)==R3_LOCK_SHA,'R3 source lock not sealed')
  lock=json.loads(lock_bytes);checks={**lock['main_unchanged'],**lock['proposed_additions_only']}
- need(len(checks)==14 and len(lock['main_unchanged'])==7 and len(lock['proposed_additions_only'])==7 and set(lock['main_unchanged']).isdisjoint(lock['proposed_additions_only']) and lock['proposal_branch']=='experiment/blood-024-songbridge','R3 source fence differs')
+ need(len(checks)==14 and len(lock['main_unchanged'])==7 and len(lock['proposed_additions_only'])==7 and set(lock['main_unchanged']).isdisjoint(lock['proposed_additions_only']) and lock['proposal_branch']=='experiment/blood-028-songbridge','R3 source fence differs')
  return {p:read_pinned(root,p,h) for p,h in checks.items()}
 def peer_cases():
  # Exact SongBridge branch of independently sealed peer_24.py make_cases.

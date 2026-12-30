@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review-only SongBridge .24 Windows x64 component smoke.
+"""Review-only SongBridge .28 Windows x64 component smoke.
 No browser/runtime switch, external accounts, or publication. Exercises both previously verified file-backed behavior and a genuine live
 writer against the same freshly packaged Windows executable.
 """
@@ -7,7 +7,7 @@ from __future__ import annotations
 import argparse,hashlib,json,os,re,shutil,sys,types,zipfile
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
-SONG_HOOK_SHA='c935bfcf281919c673f8ef26015165c9db2ba671bef250235a29a4c8b1784178'
+SONG_HOOK_SHA='6d8bec8de9938c0345c0ceabf7ed243833c84b546128c6aec477c9fddf775bf5'
 song_path=HERE/'song_windows_gate.py'
 if not song_path.is_file() or song_path.is_symlink():raise ValueError('missing or linked SongBridge hook')
 _song_raw=song_path.read_bytes()
@@ -15,7 +15,7 @@ if hashlib.sha256(_song_raw).hexdigest()!=SONG_HOOK_SHA:raise ValueError('projec
 song=types.ModuleType('sealed_song_windows_gate');song.__file__=str(song_path);exec(compile(_song_raw,str(song_path),'exec'),song.__dict__)
 X64=song.X64
 ENGINE_PINS={
- 'run_windows_component.py':'0e2511e439790b0a81ff9b2d01459a80ca8e56491b90491b6857651780fee5c8',
+ 'run_windows_component.py':'2179d97031365f11237e749baf5d08ec9bc92e9f1b54ab6c10e5be7b62f51d85',
  'windows_component_gate.py':'30ac7cd875f71f25acf3abab19710df4920975d9c47a381c7bf12fc9d8dbc3d9',
  'windows_component_hooks.py':'f77fd8a60ffec95d46b12069e6adf142b1f194fdff3ffc9bf5b91ee842475bad',
  'pack_source.py':'e6f3c17dfd8d899b8ae87784994bb8a56481e91931d238a3a263628f1548854a',
@@ -24,12 +24,12 @@ FOUNDATION_PINS={
  'pe_probe.py':'d7be789fff9b3d47cc5b3a2ec03e93c7d070e69f0137e1fa888ee918247dd953',
  'stage_archive.py':'c75ba1f6cd11c2289af0c4dcf1ba6ad1ebe89a56c54ee340159e3ee6c7c69533',
  'win_observe.py':'6fae5cfa6be645d4a861e4e8e0f5facfab04aa3e162d0222633b0d3d3ce28bbc',
- 'pins-windows.json':'0130cf8360fa5a2d3b58a890e3c5d4d800aead2dfdae6331cf9c20021a86dc8a',
+ 'pins-windows.json':'c22c80da6403973b8aa6efa365e68879ca2a69f0e58dbf3ef0f6f1bdbbe2e18a',
  'windows_gate.py':'b37590d0563714ea515fad3a7afd0d536c5955e5c53495d6a89dc787becbec76',
  'oracle.py':'83ac24ca5707c01b046f84c32e767373f2335b7502d0935263a324185456e89e',
  'source/main.blood':'31df6f196d6970a090e615985ad39e8c14d481df32aef06b387fc89d091929c6',
  'source/package.blood':'13046fdb93d1eeb4d29a362445b2c40aae987d219a5d427c0caad7f15fddf4e2',
- 'example/run-hosted.ps1':'347bc16ea4843490399c0f2e352de7e27f15ec77004116d2db96f8841425b639'}
+ 'example/run-hosted.ps1':'b23f4221d0e6ace6aec7a05fb110216f4cdb9ab8b44845afdd5ee61c8612607c'}
 SONG_OBSERVER_SHA='834c4fd10f7c8b217b785358c14bb3133f358e45d3a685187d6792e364a8b738'
 need=song.need;sha=song.sha;digest=song.digest
 def pinned(root,pins):
@@ -75,7 +75,7 @@ def run(a,report,save):
  sources=song.source_snapshot(root,r3);report['source_sha256']={n:sha(b) for n,b in sources.items()}
  k=pinned(kit,FOUNDATION_PINS);common=load_engine(engine)
  gate=common.gate
- lock=json.loads(k['pins-windows.json'])['versions']['0.0.24'];compiler_hash=lock['exe']['bin/blood.exe']['sha256']
+ lock=json.loads(k['pins-windows.json'])['versions']['0.0.28'];compiler_hash=lock['exe']['bin/blood.exe']['sha256']
  probe=common.load_verified_probe(kit/'pe_probe.py',FOUNDATION_PINS['pe_probe.py']);sys.modules['pe_probe']=probe
  observer=verified_module('sealed_foundation_observer',k['win_observe.py'],kit/'win_observe.py').run_observed
  product_observer=verified_module('sealed_song_bounded_stdin',song.read_pinned(HERE,'win_observe-song-stdin-proposed.py',SONG_OBSERVER_SHA),HERE/'win_observe-song-stdin-proposed.py').run_observed
@@ -85,14 +85,15 @@ def run(a,report,save):
  need(os.environ.get('VSCMD_ARG_TGT_ARCH')=='x64','x64 SDK required')
  cc=os.environ.get('BLOOD_CC') or shutil.which('clang.exe');lld=shutil.which('lld-link.exe')
  need(cc and lld,'reviewed Clang/lld-link unavailable')
- # Reuse reviewed R5 .24 generic profile solely for compiler qualification;
+ # Use a separate, explicitly versioned generic .28 canary for compiler qualification;
  # no Genome-specific component test, count or source is executed.
  generic=json.loads((proof/'receipt.json').read_bytes())
- common.check_fixture(generic,'genome-oracle-024','windows-2025',lock)
+ common.check_fixture(generic,'songbridge-028','windows-2025',lock)
  need(common.verify_fixture_files(generic,proof,kit,probe,cc,lld,X64),'actual generic proof file binding failed')
+ print('SONGBRIDGE_WINDOWS_COMPILER '+generic['cases'][2]['reported_version'],flush=True)
  report['generic_fixture_receipt_sha256']=digest(proof/'receipt.json')
  report['current_stage']='fresh-staged-compiler'
- rt=out/'runtime';stage_result=stage.stage(a.archive.resolve(strict=True),rt,'0.0.24')
+ rt=out/'runtime';stage_result=stage.stage(a.archive.resolve(strict=True),rt,'0.0.28')
  need(type(stage_result['proof_files_restored']) is int and stage_result['proof_files_restored']==22,'wrong restored proof timestamp count')
  b=rt/'bin/blood.exe';common.pinned(b,compiler_hash)
  report['staged_compiler_sha256']=compiler_hash;report['official_archive_sha256']=stage_result['archive_sha256'];save()

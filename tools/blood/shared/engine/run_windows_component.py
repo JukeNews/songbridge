@@ -12,7 +12,7 @@ HERE=Path(__file__).resolve().parent
 X64,ARM64=gate.X64,gate.ARM64
 HOSTS={'windows-2025':X64,'windows-11-arm':ARM64}
 PROFILES_FIXTURE={'xeno-r1-023':'tagged-023-baseline','genome-oracle-024':'new-024-candidate'}
-PINS_SHA='0130cf8360fa5a2d3b58a890e3c5d4d800aead2dfdae6331cf9c20021a86dc8a'
+PINS_SHA='c22c80da6403973b8aa6efa365e68879ca2a69f0e58dbf3ef0f6f1bdbbe2e18a'
 STAGE_SHA='c75ba1f6cd11c2289af0c4dcf1ba6ad1ebe89a56c54ee340159e3ee6c7c69533'
 GENERIC_ORACLE='f79a30c211c71bdc07923e1d9babe6317f1b8ccd5d7057eba7458ab783b805e0'
 STOCK='ead4b1bdb1d367bf2908cf0499cc8bb891f864d47e3f192941acc3baefe675ad'
@@ -38,9 +38,11 @@ def require_architecture_integers(row):
     need(type(image['machine']) is int and all(type(arch[k]) is int for k in
          ('artifact_machine','host_machine','reported_process_machine')),'generic architecture must use exact integer fields')
 def check_fixture(r,profile,host_label,lock):
-    host=HOSTS[host_label];version=PROFILES[profile]['compiler_pin']['version']
+    host=HOSTS[host_label]
+    if profile=='songbridge-028':version='0.0.28'; fixture_profile='songbridge-028'
+    else:version=PROFILES[profile]['compiler_pin']['version']; fixture_profile=PROFILES_FIXTURE[profile]
     q='experimental-windows-x64-fixture-'+('on-x64-host' if host==X64 else 'on-arm64-compatibility')
-    need(r['profile']==PROFILES_FIXTURE[profile] and r['requested_runner']==host_label and r['pinned_version']==version
+    need(r['profile']==fixture_profile and r['requested_runner']==host_label and r['pinned_version']==version
          and r['qualification']==q and r['native_arm64_qualified'] is False and r['oracle_sha256']==GENERIC_ORACLE,'generic fixture not qualified')
     need(r['source_sha256']==FIXTURE_SOURCE_PINS,'generic fixture source pins differ')
     rows=r['cases'];need(tuple(x['name'] for x in rows)==NAMES,'generic fixture stage census differs')

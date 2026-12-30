@@ -1,7 +1,7 @@
-name: SongBridge Blood 0.0.24 candidate gate
+name: SongBridge Blood 0.0.28 candidate gate
 on:
   push:
-    branches: ['experiment/blood-024-songbridge']
+    branches: ['experiment/blood-028-songbridge']
 permissions:
   contents: read
 jobs:
@@ -46,13 +46,13 @@ jobs:
           clang-19 --version | grep -F '19.1.7'
           mkdir -p "$RUNNER_TEMP/song-blood-tool"
           curl --fail --location --retry 3 --proto '=https' \
-            'https://github.com/anomalyco/blood/releases/download/v0.0.24/blood-0.0.24-linux-x86_64.tar.gz' \
+            'https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-linux-x86_64.tar.gz' \
             -o "$RUNNER_TEMP/song-blood.tar.gz"
-          echo "e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94  $RUNNER_TEMP/song-blood.tar.gz" | sha256sum --check -
+          echo "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b  $RUNNER_TEMP/song-blood.tar.gz" | sha256sum --check -
           tar -xzf "$RUNNER_TEMP/song-blood.tar.gz" --no-same-owner -C "$RUNNER_TEMP/song-blood-tool"
-          echo "d3a0e24a5fc91c127fc4adf8ea4be7aa233795ffec217e6ed886522de62c35c9  $RUNNER_TEMP/song-blood-tool/blood" | sha256sum --check -
+          echo "988ce52183d0709b86602a9cc49d8a83282b25a636c196c384806868568cba10  $RUNNER_TEMP/song-blood-tool/blood" | sha256sum --check -
           "$RUNNER_TEMP/song-blood-tool/blood" --version
-          "$RUNNER_TEMP/song-blood-tool/blood" --version | grep -F 'blood 0.0.24'
+          "$RUNNER_TEMP/song-blood-tool/blood" --version | grep -Fx 'blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)'
           cd blood/songbridge_core
           echo '2ab42206d15f0854a633f0f64abbc0c5289c1c030f180d446d985950ff67a91b  main.blood' | sha256sum --check -
           echo 'c6f4f8285066ae3958848813decea3a2a635be2af938d6f25317434a38122835  lib.blood' | sha256sum --check -
