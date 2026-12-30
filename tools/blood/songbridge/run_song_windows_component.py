@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Review-only SongBridge .24 Windows x64 component smoke.
-No browser/runtime switch, external accounts, or publication. Common R5 canary
-admission and architecture receipts are reused. Actual Windows run not made.
+No browser/runtime switch, external accounts, or publication. Exercises both previously verified file-backed behavior and a genuine live
+writer against the same freshly packaged Windows executable.
 """
 from __future__ import annotations
 import argparse,hashlib,json,os,re,shutil,sys,types,zipfile
@@ -134,8 +134,16 @@ def run(a,report,save):
  report['peer34']=song.run_peer34(product_observer,gate.check_observed,extracted,ei['sha256'],work,env,peer)
  need(digest(extracted)==ei['sha256'] and digest(exe)==im['sha256'] and digest(b)==compiler_hash and song.source_snapshot(root,r3)==sources,'source/package identity changed')
  need(song.tree_snapshot(work)=={},'synthetic scratch not clean')
+ report['actual_windows_smoke_verified']=True
+ report['current_stage']='live-producer-open-writer'
+ save()
+ livepath=HERE/'live_stdin.py'
+ live=verified_module('sealed_song_live_pipe',song.read_pinned(HERE,livepath.name,'bf032fa3709e13d51f702eac33199c3289d426129201c79f258ab047a554dd3f'),livepath)
+ report['live_pipe']=live.run(extracted,ei['sha256'],work,env,probe)
+ need(song.tree_snapshot(work)=={} and digest(extracted)==ei['sha256'],'live probe changed fixture or executable')
  report.pop('current_stage',None)
- report.update(qualification='experimental-songbridge-windows-x64-file-backed-CLI-smoke',actual_windows_smoke_verified=True,production_release_qualified=False,live_pipe_pre_eof_verified=False,author42_windows_verified=False,native_arm64_qualified=False)
+ report.update(qualification='experimental-songbridge-windows-x64-file-and-live-pipe-CLI',production_release_qualified=False,live_pipe_pre_eof_verified=True,author42_windows_verified=False,native_arm64_qualified=False)
+ print('SONGBRIDGE_LIVE_PIPE '+json.dumps(report['live_pipe'],sort_keys=True,separators=(',',':')),flush=True)
 def main():
  p=argparse.ArgumentParser(description=__doc__)
  for n in ('checkout','foundation-dir','engine-dir','generic-proof','archive','out'):p.add_argument('--'+n,type=Path,required=True)
@@ -143,11 +151,11 @@ def main():
  root=a.checkout.resolve(strict=True);out=a.out.resolve();proof=a.generic_proof.resolve(strict=True)
  need(not out.exists() and not out.is_relative_to(root) and not out.is_relative_to(proof),'fresh private output outside checkout and generic proof required')
  out.mkdir(parents=True,exist_ok=False)
- report={'qualification':'HOLD','scope':'source-only review after real hosted native x64 compiler and packaged file-backed CLI smoke; no app, release or ARM64 qualification','actual_windows_smoke_verified':False,'production_release_qualified':False,'live_pipe_pre_eof_verified':False,'author42_windows_verified':False,'native_arm64_qualified':False}
+ report={'qualification':'HOLD','scope':'native x64 compiler and packaged CLI, file-backed and live producer; no app, release or ARM64 qualification','actual_windows_smoke_verified':False,'production_release_qualified':False,'live_pipe_pre_eof_verified':False,'author42_windows_verified':False,'native_arm64_qualified':False}
  def save():(out/'receipt.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
  save()
  try:run(a,report,save)
  except Exception as e:
-  report['error_type']=type(e).__name__;save();print('HOLD: SongBridge Windows smoke failed ('+type(e).__name__+')',file=sys.stderr);return 2
+  report['error_type']=type(e).__name__;save();print('HOLD: SongBridge Windows smoke failed at '+str(report.get('current_stage','initial'))+' ('+type(e).__name__+')',file=sys.stderr);return 2
  save();print(report['qualification']);return 0
 if __name__=='__main__':raise SystemExit(main())

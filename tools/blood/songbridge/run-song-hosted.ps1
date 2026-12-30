@@ -41,7 +41,7 @@ $Status = $LASTEXITCODE
 $Receipt = Join-Path $Output 'receipt.json'
 # Public-runner review surface receives only the sanitized receipt, never executable or raw logs.
 if ($env:GITHUB_STEP_SUMMARY -and (Test-Path -LiteralPath $Receipt)) {
-  Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '### Experimental SongBridge x64 file-backed CLI smoke (live producer/full release held)'
+  Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '### Experimental SongBridge x64 CLI: file-backed and live-pipe gates; full release held'
   Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '~~~json'
   Get-Content -LiteralPath $Receipt | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
   Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '~~~'
