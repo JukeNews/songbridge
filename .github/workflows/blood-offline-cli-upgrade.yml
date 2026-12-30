@@ -1,7 +1,7 @@
 name: Verify offline CLI upgrade from the original Blood prerelease
 on:
   push:
-    branches: ['experiment/blood-028-offline-cli']
+    branches: ['experiment/blood-028-offline-cli-package']
 permissions:
   contents: read
 jobs:
@@ -56,7 +56,8 @@ jobs:
           & pwsh -NoProfile -File (Join-Path $v 'tools/blood/shared/windows/example/run-hosted.ps1') -Profile songbridge-028 -HostLabel windows-2025 -Scratch $t
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & pwsh -NoProfile -File (Join-Path $v 'tools/blood/songbridge/run-song-hosted.ps1') -Scratch $t -Checkout $v
-          exit $LASTEXITCODE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value ('SONGBRIDGE_PROOF_ROOT=' + $t)
       - name: Compare historical release user entry point with bounded, synthetic inputs
         shell: pwsh
         run: |
@@ -82,3 +83,18 @@ jobs:
               env.update(TEMP=scratch, TMP=scratch, HOME=scratch, USERPROFILE=scratch)
               result = m.run(binary, 'dcb54c3a59699f4166281aea99143361c83ce8e1ca0518675431c6d7d6e7984d', pathlib.Path(scratch), env)
               print('SONGBRIDGE_HISTORICAL_ENTRY '+json.dumps(result,sort_keys=True,separators=(',',':')))
+      - name: Package only the observed, exact Windows x64 CLI
+        shell: pwsh
+        run: |
+          & python (Join-Path $env:GITHUB_WORKSPACE 'upgrade/tools/pack_release_candidate.py')
+          exit $LASTEXITCODE
+      - name: Retain the reviewed standalone CLI package and receipt, not a public release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SongBridge-Blood-028-Windows-x64-RC
+          path: |
+            ${{ runner.temp }}/songbridge-release-candidate/SongBridge-Blood-0.0.28-Windows-x64-RC.zip
+            ${{ runner.temp }}/songbridge-release-candidate/PACKAGED-RECEIPT.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
