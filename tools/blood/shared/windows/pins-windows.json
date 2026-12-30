@@ -1,0 +1,61 @@
+{
+  "versions": {
+    "0.0.23": {
+      "archive_url": "https://github.com/anomalyco/blood/releases/download/v0.0.23/blood-0.0.23-windows-x86_64.zip",
+      "archive_bytes": 119491657,
+      "archive_sha256": "5db3eb5c56217271f373b0000e5e6f8943a2eb22bf043af9d9da8aa95a2869dc",
+      "exe": {
+        "bin/bdev.exe": {
+          "bytes": 5050368,
+          "sha256": "e877abdbb23065c97c715275beebbaa05d714d17d3406d0e42f96c37046d8713",
+          "machine": 34404
+        },
+        "bin/blood.exe": {
+          "bytes": 47217152,
+          "sha256": "f009f586d0c457d8cb13039a31ac25a3c4f589fbf1a258297eeae4cd4766e3a9",
+          "machine": 34404
+        }
+      },
+      "notices": {
+        "LICENSE": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
+        "THIRD-PARTY-NOTICES.md": "59fc3a9fb2e773e1105cba26c02b9eb810f6aa316faae8fb948c393e9da29cab",
+        "UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+      },
+      "abi": "x86_64-pc-windows-msvc",
+      "experimental": true
+    },
+    "0.0.24": {
+      "archive_url": "https://github.com/anomalyco/blood/releases/download/v0.0.24/blood-0.0.24-windows-x86_64.zip",
+      "archive_bytes": 123969269,
+      "archive_sha256": "4ccd1918b849cb54553112a2b00e8241a4e9b2b5f195dd6adef20937a86e1ab2",
+      "exe": {
+        "bin/bdev.exe": {
+          "bytes": 5215744,
+          "sha256": "1c45ad7bba82508060319e3f0457b27808aebb17b67933467823fd5367c9b979",
+          "machine": 34404
+        },
+        "bin/blood.exe": {
+          "bytes": 49842688,
+          "sha256": "2b3fdfa7fca5c2e0a0e9cb160685f385d90509bcd801a13ba0c875792c9d0555",
+          "machine": 34404
+        }
+      },
+      "notices": {
+        "LICENSE": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
+        "THIRD-PARTY-NOTICES.md": "cd28d853c550438c5d757680e8db4dc43f82980d161c6e20ef9489913110eaab",
+        "UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+      },
+      "abi": "x86_64-pc-windows-msvc",
+      "experimental": true
+    }
+  },
+  "profiles": {
+    "tagged-023-baseline": "0.0.23",
+    "new-024-candidate": "0.0.24"
+  },
+  "allowed_hosts": {
+    "windows-2025": 34404,
+    "windows-11-arm": 43620
+  },
+  "native_arm64_supported": false
+}

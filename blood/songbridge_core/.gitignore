@@ -1,0 +1,8 @@
+.blood/
+ir-out/
+*.exe
+*.pdb
+native-core
+sb_core
+sb-core
+__pycache__/

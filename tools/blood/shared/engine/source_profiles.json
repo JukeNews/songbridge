@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "profiles": {
+    "xeno-r1-023": {
+      "repo": "JukeNews/XenoLink-Observatory",
+      "source_pin": {
+        "base": "9a2b11df53264dd2c835dcf66f9fc7623134c1e7",
+        "candidate": "exact main-only R1 replacement; not committed"
+      },
+      "source_sha256": {
+        "LICENSE": "78fefd8c43863fbf2f9e37f40c163fe71b9c03beea7d7868e9b54700f6e1a3e4",
+        "blood/rosetta_core/main.blood": "580892fe1b14d056dd5f5b2a0d12090f25b1fed6355299cdcfb7355b33522980",
+        "blood/rosetta_core/lib.blood": "469d109926bfcfb7344f62a8c6698d583b5febeaf95a9cc0113152d2c0f73ada",
+        "blood/rosetta_core/package.blood": "e636680d7f2fb1961945bd134226bacc26d1f7680a311e7b6d509513d6b1cdf4"
+      },
+      "compiler_pin": {
+        "version": "0.0.23",
+        "linux_archive_sha256": "22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a",
+        "linux_compiler_sha256": "94a976eface5c6d2aa6e47ecc67791e0efbd041c6cc01b56c430428855e3d654",
+        "scope": "official Linux x86-64 only; Windows lock/runner evidence separately required",
+        "windows_static_pin": {
+          "archive_sha256": "5db3eb5c56217271f373b0000e5e6f8943a2eb22bf043af9d9da8aa95a2869dc",
+          "archive_bytes": 119491657,
+          "blood_exe_sha256": "f009f586d0c457d8cb13039a31ac25a3c4f589fbf1a258297eeae4cd4766e3a9",
+          "abi": "x86_64-pc-windows-msvc",
+          "experimental": true,
+          "execution_verified": false,
+          "native_arm64_supported": false,
+          "foundation_pins_sha256": "0130cf8360fa5a2d3b58a890e3c5d4d800aead2dfdae6331cf9c20021a86dc8a"
+        }
+      }
+    },
+    "xeno-r1-migration-024": {
+      "repo": "JukeNews/XenoLink-Observatory",
+      "source_pin": {
+        "base": "9a2b11df53264dd2c835dcf66f9fc7623134c1e7",
+        "candidate": "same exact R1 source, .24 migration separate author proof"
+      },
+      "source_sha256": {
+        "LICENSE": "78fefd8c43863fbf2f9e37f40c163fe71b9c03beea7d7868e9b54700f6e1a3e4",
+        "blood/rosetta_core/main.blood": "580892fe1b14d056dd5f5b2a0d12090f25b1fed6355299cdcfb7355b33522980",
+        "blood/rosetta_core/lib.blood": "469d109926bfcfb7344f62a8c6698d583b5febeaf95a9cc0113152d2c0f73ada",
+        "blood/rosetta_core/package.blood": "e636680d7f2fb1961945bd134226bacc26d1f7680a311e7b6d509513d6b1cdf4"
+      },
+      "compiler_pin": {
+        "version": "0.0.24",
+        "linux_archive_sha256": "e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94",
+        "linux_compiler_sha256": "d3a0e24a5fc91c127fc4adf8ea4be7aa233795ffec217e6ed886522de62c35c9",
+        "scope": "official Linux x86-64 only; Windows lock/runner evidence separately required",
+        "windows_static_pin": {
+          "archive_sha256": "4ccd1918b849cb54553112a2b00e8241a4e9b2b5f195dd6adef20937a86e1ab2",
+          "archive_bytes": 123969269,
+          "blood_exe_sha256": "2b3fdfa7fca5c2e0a0e9cb160685f385d90509bcd801a13ba0c875792c9d0555",
+          "abi": "x86_64-pc-windows-msvc",
+          "experimental": true,
+          "execution_verified": false,
+          "native_arm64_supported": false,
+          "foundation_pins_sha256": "0130cf8360fa5a2d3b58a890e3c5d4d800aead2dfdae6331cf9c20021a86dc8a"
+        }
+      }
+    },
+    "genome-oracle-024": {
+      "repo": "JukeNews/genome-splitter",
+      "source_pin": {
+        "base": "15b71abbeaf404847b3458c44fe847138c0e9aca",
+        "candidate": "four exact add-only paths, not committed"
+      },
+      "source_sha256": {
+        "LICENSE": "78fefd8c43863fbf2f9e37f40c163fe71b9c03beea7d7868e9b54700f6e1a3e4",
+        "blood/byte_budget_core/lib.blood": "b06ee81519d253814713bb360240403e2e5a37b68db1fc76bf8987042ca7ceca",
+        "blood/byte_budget_core/package.blood": "e93014bf5b26fff75ad70a19edb347bc2b01ce9f53e68ebee9b498a5a396b176",
+        "blood/byte_budget_core/native_parity.py": "51eeb45748b84da435d7ab7a71959b3dd2e57d4e80b241fcb519a85eaeac1530",
+        "blood/byte_budget_core/README.md": "ffafea6d5f609845b24bba0e92e689fb1643c1e57967c9eab2bf6b1bf5f8a9c0"
+      },
+      "compiler_pin": {
+        "version": "0.0.24",
+        "linux_archive_sha256": "e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94",
+        "linux_compiler_sha256": "d3a0e24a5fc91c127fc4adf8ea4be7aa233795ffec217e6ed886522de62c35c9",
+        "scope": "official Linux x86-64 only; Windows lock/runner evidence separately required",
+        "windows_static_pin": {
+          "archive_sha256": "4ccd1918b849cb54553112a2b00e8241a4e9b2b5f195dd6adef20937a86e1ab2",
+          "archive_bytes": 123969269,
+          "blood_exe_sha256": "2b3fdfa7fca5c2e0a0e9cb160685f385d90509bcd801a13ba0c875792c9d0555",
+          "abi": "x86_64-pc-windows-msvc",
+          "experimental": true,
+          "execution_verified": false,
+          "native_arm64_supported": false,
+          "foundation_pins_sha256": "0130cf8360fa5a2d3b58a890e3c5d4d800aead2dfdae6331cf9c20021a86dc8a"
+        }
+      }
+    }
+  }
+}

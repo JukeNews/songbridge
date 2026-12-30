@@ -1,0 +1,199 @@
+namespace pair_gate
+
+@derive(Copy)
+pub struct Pair {
+    pub i: u64
+    pub j: u64
+    pub value: u64
+}
+
+/// Ascending i, then ascending j, i < j.
+pub fn forward(xs: [u64]) -> Vec<Pair> {
+    let result: Vec<Pair> = []
+    let n = xs.len()
+    for i in 0u64..n {
+        for j in (i + 1)..n {
+            result.push(Pair { i: i, j: j, value: xs[i] * xs[j] })
+        }
+    }
+    result
+}
+
+/// Ascending j, then ascending prior i, i < j.
+pub fn lower(xs: [u64]) -> Vec<Pair> {
+    let result: Vec<Pair> = []
+    for j in 0u64..xs.len() {
+        for i in 0u64..j {
+            result.push(Pair { i: i, j: j, value: xs[i] * xs[j] })
+        }
+    }
+    result
+}
+
+/// Dedup-shaped loop, deliberately avoid a map-based alternative here.
+pub fn first_occurrences(xs: [u64]) -> Vec<u64> {
+    let result: Vec<u64> = []
+    for i in 0u64..xs.len() {
+        let already = false
+        for j in 0u64..i {
+            if xs[j] == xs[i] {
+                already = true
+                break
+            }
+        }
+        if !already { result.push(xs[i]) }
+    }
+    result
+}
+
+pub fn pair_report(label: str, pairs: [Pair]) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let total = 0u64
+    for pair in pairs {
+        total += pair.value
+        std.sys.Stdio.write_out("$label,${pair.i},${pair.j},${pair.value}\n")?
+    }
+    std.sys.Stdio.write_out("$label,count,${pairs.len()},sum,$total\n")?
+}
+
+// Independent data/expected values; loop shape adapted from MIT-licensed
+// anomalyco/blood v0.0.23, compiler/llvm/llvm_metadata_tests.blood (#4872).
+@inline(never)
+pub fn carried_array() -> [u64; 5] {
+    let values: [u64; 5] = [3,5,7,11,13]
+    let i: u64 = 0
+    let n: u64 = 2
+    while n <= 5 {
+        while i < n {
+            let j = i + 1
+            while j < n {
+                values[i] = values[i] + values[j]
+                j += 1
+            }
+            i += 1
+        }
+        n += 1
+    }
+    values
+}
+
+@inline(never)
+pub fn reset_array() -> [u64; 5] {
+    let values: [u64; 5] = [3,5,7,11,13]
+    let n: u64 = 2
+    while n <= 5 {
+        let i: u64 = 0
+        while i < n {
+            let j = i + 1
+            while j < n {
+                values[i] = values[i] + values[j]
+                j += 1
+            }
+            i += 1
+        }
+        n += 1
+    }
+    values
+}
+
+struct Point { x: f64, y: f64 }
+
+@inline(never)
+pub fn carried_vec() -> u64 {
+    let values = Vec.filled(3, Point { x: 2.0, y: 0.0 })
+    let i: u64 = 0
+    let round: u64 = 0
+    while round < 2 {
+        let n = values.len()
+        while i < n {
+            let j = i + 1
+            while j < n {
+                values[i].y = values[i].y + 1.0
+                values[j].y = values[j].y + 1.0
+                j += 1
+            }
+            i += 1
+        }
+        values.push(Point { x: 2.0, y: 0.0 })
+        values.push(Point { x: 2.0, y: 0.0 })
+        round += 1
+    }
+    // Exact small integer-valued counts. Encode each digit to prevent sum collisions.
+    if values[0].y != 2.0 || values[1].y != 2.0 { return 0 }
+    let a = if values[2].y == 2.0 { 2u64 } else { 9u64 }
+    let b = if values[3].y == 1.0 { 1u64 } else { 9u64 }
+    let c = if values[4].y == 1.0 { 1u64 } else { 9u64 }
+    22000 + 100*a + 10*b + c
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let xs: Vec<u64> = [3, 5, 7, 11, 13]
+    for n in [0u64, 1u64, 2u64, 5u64] {
+        let sample: Vec<u64> = []
+        for i in 0u64..n { sample.push(xs[i]) }
+        let a = forward(sample)
+        let b = lower(sample)
+        pair_report("forward-$n", a)?
+        pair_report("lower-$n", b)?
+    }
+    let carried = carried_array()
+    let reset = reset_array()
+    for i in 0u64..5 {
+        std.sys.Stdio.write_out("carry,$i,${carried[i]}\n")?
+        std.sys.Stdio.write_out("reset,$i,${reset[i]}\n")?
+    }
+    std.sys.Stdio.write_out("carry-vec,${carried_vec()}\n")?
+    let duplicates: Vec<u64> = [3,5,3,7,5,13,13]
+    let first = first_occurrences(duplicates)
+    for x in first {
+        std.sys.Stdio.write_out("unique,$x\n")?
+    }
+}
+
+test "pair order, count, sum and empty prefixes" {
+    let xs: Vec<u64> = [3,5,7,11,13]
+    let z: Vec<u64> = []
+    let one: Vec<u64> = [3]
+    assert forward(z).len() == 0
+    assert lower(z).len() == 0
+    assert forward(one).len() == 0
+    assert lower(one).len() == 0
+    let a = forward(xs)
+    let b = lower(xs)
+    assert a.len() == 10 && b.len() == 10
+    let v: Vec<u64> = [15,21,33,39,35,55,65,77,91,143]
+    let w: Vec<u64> = [15,21,35,33,55,77,39,65,91,143]
+    let ii: Vec<u64> = [0,0,0,0,1,1,1,2,2,3]
+    let jj: Vec<u64> = [1,2,3,4,2,3,4,3,4,4]
+    let sum = 0u64
+    for i in 0u64..10 {
+        assert a[i].i == ii[i] && a[i].j == jj[i] && a[i].value == v[i]
+        assert b[i].value == w[i]
+        sum += a[i].value
+    }
+    assert sum == 574
+}
+
+test "prior-element search" {
+    let xs: Vec<u64> = [3,5,3,7,5,13,13]
+    let u = first_occurrences(xs)
+    assert u.len() == 4
+    let expected: Vec<u64> = [3,5,7,13]
+    for i in 0u64..4 { assert u[i] == expected[i] }
+}
+
+
+test "growing bound carried array" {
+    let result = carried_array()
+    let oracle: [u64;5] = [8,5,7,11,13]
+    for i in 0u64..5 { assert result[i] == oracle[i] }
+}
+
+test "growing vector carried across rounds" {
+    assert carried_vec() == 22211
+}
+
+test "growing bound reset array" {
+    let result = reset_array()
+    let oracle: [u64;5] = [122,72,42,24,13]
+    for i in 0u64..5 { assert result[i] == oracle[i] }
+}

@@ -1,0 +1,192 @@
+namespace sb_core
+
+/// Row shape accepted on stdin / file: a JSON array of track objects such as the
+/// objects SongBridge keeps in `state.songs` (missing fields default to empty/0).
+@derive(std.Json)
+pub struct TrackJson {
+    id: str = "",
+    title: str = "",
+    artist: str = "",
+    album: str = "",
+    duration_ms: i64 = 0,
+    spotify_url: str = "",
+}
+
+pub fn to_track(move r: TrackJson) -> Track {
+    Track { id: r.id, title: r.title, artist: r.artist, album: r.album, duration_ms: r.duration_ms, spotify_url: r.spotify_url }
+}
+
+// Inclusive limits for the optional local CLI. Bytes are checked before UTF-8
+// conversion or JSON decode; an array's row count is checked before allocating
+// decoded objects, then checked again on the actual decoded vector.
+pub const MAX_INPUT_BYTES: u64 = 16777216
+pub const MAX_ROWS: u64 = 50000
+
+fn json_space(b: u8) -> bool {
+    b == 32 || b == 9 || b == 10 || b == 13
+}
+
+/// Count only entries in the outer array. This is a resource preflight, not
+/// a replacement JSON parser. Malformed input is still rejected by std.json.
+/// Quotes, backslash escapes and nested array/object commas are protected.
+pub fn rows_within_limit(raw: str, cap: u64) -> bool {
+    let opened = false
+    let depth: u64 = 0
+    let quoted = false
+    let escaped = false
+    let expecting = false
+    let count: u64 = 0
+    for i in 0..raw.len() {
+        let b = raw.byte(i)
+        if !opened {
+            if json_space(b) { continue }
+            if b != 91 { return true } // decoder will reject non-array input
+            opened = true
+            depth = 1
+            expecting = true
+            continue
+        }
+        if quoted {
+            if escaped { escaped = false }
+            else if b == 92 { escaped = true }
+            else if b == 34 { quoted = false }
+            continue
+        }
+        if depth == 1 && expecting && !json_space(b) && b != 44 && b != 93 {
+            if count == cap { return false }
+            count += 1
+            expecting = false
+        }
+        if b == 34 {
+            quoted = true
+        } else if b == 91 || b == 123 {
+            depth += 1
+        } else if b == 93 || b == 125 {
+            if depth == 1 { return true }
+            depth -= 1
+        } else if b == 44 && depth == 1 {
+            expecting = true
+        }
+    }
+    true
+}
+
+/// Guard the legacy checked duration sum without changing its handling of
+/// negative values. Oversized totals previously trapped instead of exporting.
+pub fn duration_fits(rows: [TrackJson]) -> bool {
+    let total: i64 = 0
+    for r in rows {
+        if r.duration_ms > 0 {
+            if total > std.i64.MAX - r.duration_ms { return false }
+            total += r.duration_ms
+        }
+    }
+    true
+}
+
+/// Read a JSON array of tracks from a regular file (or stdin) and print CSV.
+/// Fixed errors are emitted to stderr only, before writing any CSV.
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let a = std.os.args()
+        let bytes = try {
+            if a.len() > 0 {
+                std.sys.Fs.read_regular_bounded(a[0], MAX_INPUT_BYTES)?
+            } else {
+                std.sys.Stdio.read_all_bytes(MAX_INPUT_BYTES)?
+            }
+        } catch {
+            std.sys.IoError { kind, .. } => {
+                if kind is .Invalid {
+                    if a.len() > 0 {
+                        std.sys.Stdio.eprintln("SongBridge: file input rejected; expected a regular file of at most 16777216 bytes.")
+                    } else {
+                        std.sys.Stdio.eprintln("SongBridge: stdin exceeds the 16777216-byte input limit.")
+                    }
+                } else {
+                    std.sys.Stdio.eprintln("SongBridge: could not read input.")
+                }
+                return 1
+            }
+        }
+        let raw = try { bytes.to_str()? } catch {
+            std.Malformed { .. } => {
+                std.sys.Stdio.eprintln("SongBridge: input is not valid UTF-8.")
+                return 1
+            }
+        }
+        if !rows_within_limit(raw, MAX_ROWS) {
+            std.sys.Stdio.eprintln("SongBridge: input exceeds the 50000-row limit.")
+            return 1
+        }
+        let rows = try { std.json.decode<Vec<TrackJson>>(raw)? } catch {
+            std.json.Bad { .. } => {
+                std.sys.Stdio.eprintln("SongBridge: invalid track JSON array.")
+                return 1
+            }
+        }
+        if rows.len() > MAX_ROWS {
+            std.sys.Stdio.eprintln("SongBridge: input exceeds the 50000-row limit.")
+            return 1
+        }
+        if !duration_fits(rows) {
+            std.sys.Stdio.eprintln("SongBridge: total duration is too large.")
+            return 1
+        }
+        let tracks = Vec.new<Track>()
+        for r in move rows {
+            tracks.push(to_track(move r))
+        }
+        // Summary goes to stderr so stdout stays a clean CSV file.
+        let ids = Vec.new<str>()
+        for t in tracks {
+            if is_track_id(t.id) {
+                ids.push(t.id.clone())
+            }
+        }
+        let batches = chunk_ids(ids, 50)
+        let total = total_duration_ms(tracks)
+        std.sys.Stdio.eprintln("${std.text.show(tracks.len())} tracks, ${std.text.show(batches.len())} Spotify batch(es) of up to 50, total ${format_duration(total)}")
+        let csv = build_csv(tracks)
+        try { std.sys.Stdio.write_out(std.bytes.of_str(csv))? } catch {
+            std.sys.IoError { .. } => {
+                std.sys.Stdio.eprintln("SongBridge: could not write CSV output.")
+                return 1
+            }
+        }
+        0
+    }
+}
+
+test "json rows convert to tracks" {
+    let raw = r#"[{"title":"Song, One","artist":"A","album":"Al","duration_ms":61000,"spotify_url":"https://open.spotify.com/track/x"}]"#
+    let rows = std.json.decode<Vec<TrackJson>>(raw) ?
+    assert rows.len() == 1
+    let t = to_track(move rows.get(0) ?)
+    assert t.id == ""
+    assert t.title == "Song, One"
+    assert csv_row(t) == "\"Song, One\",A,Al,1:01,https://open.spotify.com/track/x"
+}
+
+test "outer array preflight is inclusive" {
+    assert rows_within_limit("[]", 0)
+    assert !rows_within_limit("[{}]", 0)
+    assert rows_within_limit("[{},{}]", 2)
+    assert !rows_within_limit("[{},{},{}]", 2)
+    assert rows_within_limit("  [ {} , {} ] ", 2)
+}
+
+test "commas and escapes inside strings or nested structures are not rows" {
+    let raw = r#"[{"title":",,","extra":[{},{"x":"\\\""}]},{"title":"[,]"}]"#
+    assert rows_within_limit(raw, 2)
+    assert !rows_within_limit(raw, 1)
+    assert rows_within_limit(r#"[{"extra": {"inner": [1,2,3]} }]"#, 1)
+}
+
+test "duration sum guard preserves zero and negative policy" {
+    assert duration_fits([])
+    let ok: Vec<TrackJson> = [TrackJson { duration_ms: std.i64.MAX }, TrackJson { duration_ms: -1 }]
+    assert duration_fits(ok)
+    let bad: Vec<TrackJson> = [TrackJson { duration_ms: std.i64.MAX }, TrackJson { duration_ms: 1 }]
+    assert !duration_fits(bad)
+}

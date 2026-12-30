@@ -1,0 +1,86 @@
+name: SongBridge Blood 0.0.24 candidate gate
+on:
+  push:
+    branches: ['experiment/blood-024-songbridge']
+permissions:
+  contents: read
+jobs:
+  existing-browser-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify current browser files and run existing tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '7a64c77aa41e825f28267e0d221ff9b0a0782bbf20d2859c10ba754c5d40855f  index.html' | sha256sum --check -
+          echo '938c4749bf199d33dceaf4f155fcc2e993d07cc16750f24f07f16a9fb9682721  package.json' | sha256sum --check -
+          echo '729780dc63072014c8519eb657ab5fed43610cb5ca52de38d57801d192bcedaa  tests/songbridge.test.mjs' | sha256sum --check -
+          echo 'ff950e0a43063ef60660e87902ecfce6b25de9bc8ac851f714bbb8af79492cbf  .gitignore' | sha256sum --check -
+          echo '36d211c1b71c7cfd2835a4a5d9963f2d2cb72bafc827461a4a75e05f90f2e46e  LICENSE' | sha256sum --check -
+          echo '34d729b37bcd977593cfb2307c4992332746489a9a31ee6e1da4bd34a12d39b6  README.md' | sha256sum --check -
+          echo '389844255108d205cc9258eff999f4f2c79f50fe0c59637aed8f0a9a0e306850  update_check.py' | sha256sum --check -
+          # Existing browser tests mock requests; do not run the updater or any live account flow.
+          npm test
+  linux-x64-candidate:
+    runs-on: ubuntu-24.04
+    container: debian:13-slim
+    timeout-minutes: 20
+    steps:
+      - name: Provision signed native dependency packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git python3 clang-19 lld-19 build-essential
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Pin official compiler and candidate source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "x86_64"
+          clang-19 --version
+          clang-19 --version | grep -F '19.1.7'
+          mkdir -p "$RUNNER_TEMP/song-blood-tool"
+          curl --fail --location --retry 3 --proto '=https' \
+            'https://github.com/anomalyco/blood/releases/download/v0.0.24/blood-0.0.24-linux-x86_64.tar.gz' \
+            -o "$RUNNER_TEMP/song-blood.tar.gz"
+          echo "e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94  $RUNNER_TEMP/song-blood.tar.gz" | sha256sum --check -
+          tar -xzf "$RUNNER_TEMP/song-blood.tar.gz" --no-same-owner -C "$RUNNER_TEMP/song-blood-tool"
+          echo "d3a0e24a5fc91c127fc4adf8ea4be7aa233795ffec217e6ed886522de62c35c9  $RUNNER_TEMP/song-blood-tool/blood" | sha256sum --check -
+          "$RUNNER_TEMP/song-blood-tool/blood" --version
+          "$RUNNER_TEMP/song-blood-tool/blood" --version | grep -F 'blood 0.0.24'
+          cd blood/songbridge_core
+          echo '2ab42206d15f0854a633f0f64abbc0c5289c1c030f180d446d985950ff67a91b  main.blood' | sha256sum --check -
+          echo 'c6f4f8285066ae3958848813decea3a2a635be2af938d6f25317434a38122835  lib.blood' | sha256sum --check -
+          echo '3dede13a0e47cd8ec668fa34e1c93d7e306365e410c9de1990f5d250a99b5f45  package.blood' | sha256sum --check -
+      - name: Fresh profile native proof and repeatability
+        shell: bash
+        run: |
+          set -euo pipefail
+          B="$RUNNER_TEMP/song-blood-tool/blood"
+          export BLOOD_CC="$(command -v clang-19)"
+          export SOURCE_DATE_EPOCH=0 BLOOD_NO_VERDICT_CACHE=1
+          export PATH="$(dirname "$BLOOD_CC"):$PATH"
+          original="$GITHUB_WORKSPACE/blood/songbridge_core"
+          for n in 1 2; do
+            work="$RUNNER_TEMP/song-blood-proof-$n"
+            mkdir -p "$work"/{source,home,tmp,cache}
+            cp "$original"/{main,lib,package}.blood "$work/source/"
+            export HOME="$work/home" TMPDIR="$work/tmp" XDG_CACHE_HOME="$work/cache"
+            cd "$work/source"
+            "$B" check
+            "$B" --frozen check
+            "$B" --frozen test --engine vm --all-reaching | tee vm.log
+            grep -F 'executed=12 passed=12 failed=0' vm.log
+            "$B" --frozen test --engine native --release --all-reaching | tee native.log
+            grep -F 'executed=12 passed=12 failed=0' native.log
+            "$B" --frozen build --release -o native-core
+            python3 "$original/verify_candidate.py" --exe "$work/source/native-core"
+          done
+          cmp "$RUNNER_TEMP/song-blood-proof-1/source/native-core" "$RUNNER_TEMP/song-blood-proof-2/source/native-core"
+          sha256sum "$RUNNER_TEMP/song-blood-proof-1/source/native-core"
+          echo 'Candidate verification only; no upload, signing, tagging or release.'
