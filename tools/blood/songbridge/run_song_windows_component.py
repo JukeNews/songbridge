@@ -142,6 +142,11 @@ def run(a,report,save):
  live=verified_module('sealed_song_live_pipe',song.read_pinned(HERE,livepath.name,'bf032fa3709e13d51f702eac33199c3289d426129201c79f258ab047a554dd3f'),livepath)
  report['live_pipe']=live.run(extracted,ei['sha256'],work,env,probe)
  need(song.tree_snapshot(work)=={} and digest(extracted)==ei['sha256'],'live probe changed fixture or executable')
+ report['current_stage']='windows-shell-user-entry'
+ save()
+ entry=verified_module('sealed_song_windows_shell',song.read_pinned(HERE,'windows_entrypoints.py','179f76f14136ea73cb793822ccb7164adb9f4af9478edd8bb547dddb29d06a21'),HERE/'windows_entrypoints.py')
+ report['user_entry']=entry.run(extracted,ei['sha256'],out,env)
+ print('SONGBRIDGE_USER_ENTRY '+json.dumps(report['user_entry'],sort_keys=True,separators=(',',':')),flush=True)
  report.pop('current_stage',None)
  report.update(qualification='experimental-songbridge-windows-x64-file-and-live-pipe-CLI',production_release_qualified=False,live_pipe_pre_eof_verified=True,author42_windows_verified=False,native_arm64_qualified=False)
  print('SONGBRIDGE_LIVE_PIPE '+json.dumps(report['live_pipe'],sort_keys=True,separators=(',',':')),flush=True)
