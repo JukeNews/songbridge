@@ -28,10 +28,11 @@ foreach ($Line in $Lines) {
   }
 }
 if ($env:VSCMD_ARG_TGT_ARCH -ne 'x64') { throw 'Wrong SDK target architecture' }
-$Clang = Get-Command clang.exe -CommandType Application -ErrorAction Stop
+$Clang = Get-Command clang.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
 Get-Command lld-link.exe -CommandType Application -ErrorAction Stop | Out-Null
 $env:BLOOD_CC = $Clang.Source
-$Python = Get-Command python.exe -CommandType Application -ErrorAction Stop
+$PythonName = if ($env:pythonLocation) { Join-Path $env:pythonLocation 'python.exe' } else { 'python.exe' }
+$Python = Get-Command -Name $PythonName -CommandType Application -ErrorAction Stop | Select-Object -First 1
 & $Python.Source -c 'import sys; assert sys.version_info >= (3,11)'
 if ($LASTEXITCODE -ne 0) { throw 'Python 3.11+ required' }
 $Output = Join-Path $Scratch 'songbridge-component'

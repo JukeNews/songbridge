@@ -29,7 +29,7 @@ FOUNDATION_PINS={
  'oracle.py':'83ac24ca5707c01b046f84c32e767373f2335b7502d0935263a324185456e89e',
  'source/main.blood':'31df6f196d6970a090e615985ad39e8c14d481df32aef06b387fc89d091929c6',
  'source/package.blood':'13046fdb93d1eeb4d29a362445b2c40aae987d219a5d427c0caad7f15fddf4e2',
- 'example/run-hosted.ps1':'c80dee8fe07f9cca6f76030e22c14af4dac907734bdb6400bf055d6daf53789b'}
+ 'example/run-hosted.ps1':'347bc16ea4843490399c0f2e352de7e27f15ec77004116d2db96f8841425b639'}
 SONG_OBSERVER_SHA='834c4fd10f7c8b217b785358c14bb3133f358e45d3a685187d6792e364a8b738'
 need=song.need;sha=song.sha;digest=song.digest
 def pinned(root,pins):
