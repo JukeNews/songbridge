@@ -1,0 +1,84 @@
+name: Verify offline CLI upgrade from the original Blood prerelease
+on:
+  push:
+    branches: ['experiment/blood-028-offline-cli']
+permissions:
+  contents: read
+jobs:
+  windows-amd64-upgrade:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: upgrade
+          persist-credentials: false
+      - name: Obtain the separately reviewed, immutable verification tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: verification
+          ref: e4f87bc10b9942c972046fb505814b39848ddc1a
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Build and test this branch's own CLI source, not the legacy or sibling executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $u = Join-Path $env:GITHUB_WORKSPACE 'upgrade'
+          $v = Join-Path $env:GITHUB_WORKSPACE 'verification'
+          $actual = git -C $u rev-parse HEAD
+          $tools = git -C $v rev-parse HEAD
+          if ($actual -ne $env:GITHUB_SHA -or $tools -ne 'e4f87bc10b9942c972046fb505814b39848ddc1a') { throw 'unbound source or verifier checkout' }
+          if ((git -C $u rev-parse HEAD:index.html) -ne '2af9849adff65591ef6455e1992e1810ca903d25') { throw 'original Blood branch browser changed' }
+          $pins = [ordered]@{
+            'lib.blood' = 'c6f4f8285066ae3958848813decea3a2a635be2af938d6f25317434a38122835'
+            'main.blood' = '2ab42206d15f0854a633f0f64abbc0c5289c1c030f180d446d985950ff67a91b'
+            'package.blood' = '3dede13a0e47cd8ec668fa34e1c93d7e306365e410c9de1990f5d250a99b5f45'
+            'verify_candidate.py' = '87ff1a1ff0342972de0ac330b86faa98abfa4dfd48034391c48644fabfdf45a3'
+          }
+          foreach ($n in $pins.Keys) {
+            $src = Join-Path $u "blood/songbridge_core/$n"
+            $dst = Join-Path $v "blood/songbridge_core/$n"
+            if ((Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash.ToLowerInvariant() -ne $pins[$n]) { throw 'upgrade payload differs from declared source' }
+            Copy-Item -LiteralPath $src -Destination $dst -Force
+            if ((Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash.ToLowerInvariant() -ne $pins[$n]) { throw 'copy mismatch' }
+          }
+          $t = Join-Path $env:RUNNER_TEMP ('song-upgrade-' + [guid]::NewGuid().ToString('N').Substring(0,8))
+          & pwsh -NoProfile -File (Join-Path $v 'tools/blood/shared/windows/example/run-hosted.ps1') -Profile songbridge-028 -HostLabel windows-2025 -Scratch $t
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & pwsh -NoProfile -File (Join-Path $v 'tools/blood/songbridge/run-song-hosted.ps1') -Scratch $t -Checkout $v
+          exit $LASTEXITCODE
+      - name: Compare historical release user entry point with bounded, synthetic inputs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $f = Join-Path $env:RUNNER_TEMP 'historical-songbridge-023.exe'
+          Invoke-WebRequest -Uri 'https://github.com/JukeNews/songbridge/releases/download/v1.1.0-blood.1/songbridge_core-windows-x64.exe' -OutFile $f
+          if ((Get-Item -LiteralPath $f).Length -ne 258560 -or (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'dcb54c3a59699f4166281aea99143361c83ce8e1ca0518675431c6d7d6e7984d') { throw 'old binary differs from public release pin' }
+      - name: Run historical path and shell comparison; not a .23 compiler or compatibility claim
+        shell: python
+        run: |
+          import hashlib, importlib.util, json, os, pathlib, sys, tempfile
+          root = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'verification'
+          script = root / 'tools/blood/songbridge/windows_entrypoints.py'
+          expected_probe = '179f76f14136ea73cb793822ccb7164adb9f4af9478edd8bb547dddb29d06a21'
+          assert hashlib.sha256(script.read_bytes()).hexdigest() == expected_probe
+          spec = importlib.util.spec_from_file_location('entry', script)
+          m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          tmp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          binary = tmp / 'historical-songbridge-023.exe'
+          allow = {'PATH','PATHEXT','SYSTEMROOT','WINDIR','SYSTEMDRIVE','COMSPEC','PROGRAMFILES','PROGRAMFILES(X86)','PROGRAMW6432'}
+          env = {k:v for k,v in os.environ.items() if k.upper() in allow}
+          with tempfile.TemporaryDirectory(dir=tmp) as scratch:
+              env.update(TEMP=scratch, TMP=scratch, HOME=scratch, USERPROFILE=scratch)
+              result = m.run(binary, 'dcb54c3a59699f4166281aea99143361c83ce8e1ca0518675431c6d7d6e7984d', pathlib.Path(scratch), env)
+              print('SONGBRIDGE_HISTORICAL_ENTRY '+json.dumps(result,sort_keys=True,separators=(',',':')))

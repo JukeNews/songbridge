@@ -1,40 +1,32 @@
-# SongBridge in Blood (evaluation + rewrite)
+# SongBridge offline CSV CLI · Blood 0.0.28 candidate
 
-Blood v0.0.23 evaluation of which parts of SongBridge can reasonably be rewritten in Blood.
+This is source for an optional offline JSON-to-CSV command, not an installer or a replacement for the SongBridge browser app. It contains no songs, user libraries, compiler, or executable. The currently released browser and the original .23 prerelease have not changed.
 
-## Rewritten in Blood
+**What changed since the .23 prerelease:** valid CSV and summary bytes stay compatible with the tested cases. Input is capped at 16 MiB and 50,000 rows (both inclusive). An invalid UTF-8 sequence, malformed input, too many rows, oversized input or overflowing total duration returns exit code 1 without writing a partial CSV. The parser and validation changes are in `main.blood`. The underlying `lib.blood` and `package.blood` are byte-identical to the .23 tag. The package manifest still says `0.1.0`; that is the component's declared version, not the compiler version and not a new app release.
 
-The pure data layer of the app — the parts with no DOM and no browser OAuth:
+## Build and run
 
-| Component | Blood | Notes |
-|---|---|---|
-| `formatDuration` (ms → `m:ss`) | `format_duration` | identical output to the JS |
-| `csvEsc` + CSV row/sheet assembly | `csv_escape`, `csv_row`, `build_csv` | RFC 4180 quoting + formula-injection guard |
-| Batch slicing for `PUT /v1/me/tracks` (50 per request) | `chunk_ids` | 103 ids → 50/50/3 |
-| Track-id validity (22 base-62 chars) | `is_track_id` | skips null/removed ids |
-| Library duration total | `total_duration_ms` | |
-| Offline JSON → CSV export CLI | `main` (entry `sb_core.main`) | reads a JSON array of track objects from a file or stdin, prints CSV, prints a batch summary on stderr |
+Use the official [Blood v0.0.28 release](https://github.com/anomalyco/blood/releases/tag/v0.0.28). For Windows x64, use a Visual Studio x64 C++ Developer shell with the Windows SDK and Clang/LLD available. Work in `blood/songbridge_core` from a fresh directory. No sign-in, browser or Spotify API is necessary.
 
-```sh
+```text
+blood --version
 blood check
-blood lint
-blood test --engine vm
-blood build --release --emit ir -o ir-out   # release codegen (VM-free IR)
-blood build --release                        # native sb_core.exe (run from a VS developer environment, see below)
+blood --frozen check
+blood --frozen test --engine vm --all-reaching
+blood --frozen test --engine native --release --all-reaching
+blood --frozen build sb_core.main --target x86_64-pc-windows-msvc --release -o songbridge_core-windows-x64.exe
+python verify_candidate.py --exe ./songbridge_core-windows-x64.exe
 ```
 
-`sb_core.exe tracks.json > tracks.csv` prints the CSV on stdout (or reads JSON from stdin).
+Run `.\songbridge_core-windows-x64.exe ".\tracks.json"` in PowerShell. On Linux x64, use the same checks, build with `blood --frozen build --release -o songbridge_core` and run `./songbridge_core tracks.json`. With no argument the program reads UTF-8 JSON from standard input. CSV goes to stdout; a short summary or failure goes to stderr. The input can be as small as `[{"title":"Example","artist":"Sample"}]`. Avoid shell redirection to an existing CSV; shells can truncate it even when the CLI rejects the input. Do not feed passwords or OAuth tokens to the CLI.
 
-## Not worth rewriting in Blood (stays in `index.html`)
+To save exact CSV bytes **only if the command succeeds**, without overwriting an existing file, use Python 3 on Windows:
+```powershell
+python -c "import pathlib,subprocess; data=subprocess.run([r'.\songbridge_core-windows-x64.exe','tracks.json'],stdout=subprocess.PIPE,check=True).stdout; pathlib.Path('tracks.csv').open('xb').write(data)"
+```
 
-- **DOM rendering, events, styling** — Blood has no browser target for this app's HTML/CSS; the single-file browser app must stay JavaScript.
-- **PKCE OAuth flows** (`crypto.subtle.digest`, `sessionStorage`, redirects) — browser platform APIs, no benefit in moving.
-- **Spotify / YouTube API calls** — thin `fetch` wrappers in the page; would require an HTTP client and a server/CLI boundary the app deliberately does not have.
+**Scope:** the historical 50-ID batch estimate is retained only to preserve the legacy CLI summary. The current browser uses groups of up to 40 full track URIs. This CLI neither calls Spotify nor estimates actual browser requests. No OAuth login, GUI, updater, Windows ARM64 support, or automatic installation is supplied.
 
-## Verification (2026-12-25, node G, Blood v0.0.23)
+## Verification
 
-- `blood check` → `ok: check`
-- `blood lint` → `ok: 0 lint findings`
-- `blood test --engine vm` → `9 passed, 0 failed` (the VM lane is used because native linking needs the MSVC CRT libraries)
-- `blood build --release --emit ir -o ir-out` → `emit-ir: 36 shards`
-- `blood build --release` (native exe) → `ok: built sb_core.main -> sb_core.exe` (253 KB), run on G's VS Build Tools 2026 (MSVC 14.51.36231 + Windows SDK 10.0.26100.0). Blood discovers MSVC from the Visual Studio developer environment: from a plain shell it fails to find `legacy_stdio_definitions.lib` / `msvcrt.lib` / `vcruntime.lib`; run `call "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\Common7\Tools\VsDevCmd.bat" -arch=x64` first (or use the x64 Native Tools Command Prompt), which sets `VCToolsInstallDir` / `WindowsSdkDir` / `WindowsSDKVersion`.
+The .28 [Linux/browser run](https://github.com/JukeNews/songbridge/actions/runs/52789979636) and [Windows AMD64 run](https://github.com/JukeNews/songbridge/actions/runs/52789979612) tested these exact three Blood source files at [f2fc94c4](https://github.com/JukeNews/songbridge/tree/f2fc94c4ef7a3609b2da7de7deb1b59992e72e29). They used store vintage `#b6a0044a`; official Windows and Linux compiler build stamps differ. Windows tested the actual native executable after packaging and re-extraction, including the 16 MiB live-writer boundary, not just simulated data flow. No distributable .28 binary was attached to a public release. No claim is made that a local Windows rebuild must have the exact same executable hash as CI. See the original, unchanged repository LICENSE.
