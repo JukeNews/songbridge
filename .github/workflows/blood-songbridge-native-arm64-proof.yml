@@ -1,0 +1,68 @@
+name: Native Windows ARM64 standalone SongBridge Blood 0.0.28
+on:
+  push:
+    branches: ['verify/songbridge-native-arm64-028']
+    paths: ['tools/blood/songbridge/native_arm64_songbridge_proof.py', '.github/workflows/blood-songbridge-native-arm64-proof.yml']
+permissions:
+  contents: read
+jobs:
+  bounded-songbridge-native-arm64:
+    if: github.repository == 'JukeNews/songbridge' && github.ref == 'refs/heads/verify/songbridge-native-arm64-028'
+    runs-on: windows-11-arm
+    timeout-minutes: 25
+    steps:
+      - name: Preserve exact source line endings on disposable runner
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          lfs: false
+          submodules: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /LICENSE
+            /blood/songbridge_core/
+            /tools/blood/shared/windows/
+            /tools/blood/songbridge/
+            /.github/workflows/blood-songbridge-native-arm64-proof.yml
+      - name: Verify native ARM64 toolchain and exact standalone fixture contract
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Remove-Item Env:PYTHONOPTIMIZE -ErrorAction SilentlyContinue
+          $pyCommand = Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+          $python = $pyCommand.Source
+          if (!$python -or !(Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Preinstalled Python executable unavailable' }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.ARM64 -property installationPath | Select-Object -First 1
+          if (!$vs) { throw 'Preinstalled ARM64 Visual Studio tools unavailable' }
+          $cmd = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
+          $setup = 'call "{0}" -no_logo -arch=arm64 -host_arch=arm64 >nul && set' -f $cmd
+          $lines = & $env:ComSpec /d /c $setup
+          if ($LASTEXITCODE -ne 0) { throw 'ARM64 Developer Prompt setup failed' }
+          $allow = 'PATH','INCLUDE','LIB','LIBPATH','VSINSTALLDIR','VCINSTALLDIR','VCToolsInstallDir','WindowsSdkDir','WindowsSDKVersion','UniversalCRTSdkDir','UCRTVersion','VSCMD_ARG_TGT_ARCH','VSCMD_ARG_HOST_ARCH'
+          foreach ($line in $lines) { if ($line -match '^([^=]+)=(.*)$' -and $allow -contains $Matches[1]) { [Environment]::SetEnvironmentVariable($Matches[1],$Matches[2],'Process') } }
+          & $python -B tools/blood/songbridge/native_arm64_songbridge_proof.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain exact qualified optional native ARM64 package only
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: SongBridge-Blood-028-native-ARM64-proof
+          path: ${{ runner.temp }}/native-arm64-songbridge-qualified/
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+          retention-days: 7
+      - name: Retain bounded diagnostic and qualification status
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: SongBridge-native-ARM64-proof-status
+          path: ${{ runner.temp }}/native-arm64-songbridge-diagnostic.json
+          if-no-files-found: ignore
+          include-hidden-files: false
+          overwrite: false
+          retention-days: 7
