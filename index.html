@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
 <title>Songbridge — Move your music, keep your taste</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
@@ -857,7 +858,7 @@
     <div class="setup-service">
       <h4 style="color: var(--spotify)">Spotify API</h4>
       <ol>
-        <li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank">developer.spotify.com/dashboard</a></li>
+        <li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">developer.spotify.com/dashboard</a></li>
         <li>Create an app → copy the <strong>Client ID</strong></li>
         <li>Add <code style="font-size:.75rem;background:var(--bg4);padding:1px 4px;border-radius:3px">http://127.0.0.1:8000/</code> (or this page URL) as Redirect URI</li>
       </ol>
@@ -865,7 +866,7 @@
     <div class="setup-service">
       <h4 style="color: var(--yt)">YouTube / Google API</h4>
       <ol>
-        <li>Go to <a href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a></li>
+        <li>Go to <a href="https://console.cloud.google.com" target="_blank" rel="noopener noreferrer">console.cloud.google.com</a></li>
         <li>Enable <strong>YouTube Data API v3</strong> → create OAuth Client ID (Web app)</li>
         <li>Copy the <strong>Client ID</strong> and add this page URL as an Authorized redirect URI</li>
       </ol>
@@ -1126,7 +1127,7 @@
         </div>
         <div class="import-step">
           <div class="import-step-num">2</div>
-          <div class="import-step-text">Go to <a href="https://soundiiz.com" target="_blank" class="import-step-text a">soundiiz.com</a> or <a href="https://www.tunemusic.com" target="_blank">tunemusic.com</a> (both are free)</div>
+          <div class="import-step-text">Go to <a href="https://soundiiz.com" target="_blank" rel="noopener noreferrer" class="import-step-text a">soundiiz.com</a> or <a href="https://www.tunemusic.com" target="_blank" rel="noopener noreferrer">tunemusic.com</a> (both are free)</div>
         </div>
         <div class="import-step">
           <div class="import-step-num">3</div>
@@ -1181,8 +1182,8 @@
 const CONFIG = {
   SPOTIFY_CLIENT_ID: '',       // Fill in your Spotify Client ID
   YOUTUBE_CLIENT_ID: '',       // Fill in your Google/YouTube Client ID
-  SPOTIFY_REDIRECT_URI: window.location.href.split('?')[0],
-  YOUTUBE_REDIRECT_URI: window.location.href.split('?')[0],
+  SPOTIFY_REDIRECT_URI: window.location.href.split(/[?#]/)[0],
+  YOUTUBE_REDIRECT_URI: window.location.href.split(/[?#]/)[0],
   SPOTIFY_SCOPES: 'user-library-read',
   YOUTUBE_SCOPES: 'https://www.googleapis.com/auth/youtube',
   TRANSFER_DELAY_MS: 250,
@@ -1288,11 +1289,7 @@ async function loadSpotifyTargetProfile() {
     const user = await res.json();
     setEl('sp-target-user-name', user.display_name || user.id);
     const avatar = document.getElementById('sp-target-avatar');
-    if (user.images?.[0]?.url) {
-      avatar.innerHTML = `<img src="${user.images[0].url}" alt="avatar">`;
-    } else {
-      avatar.textContent = (user.display_name || 'S')[0].toUpperCase();
-    }
+    setAvatarImage(avatar, user.images?.[0]?.url, (user.display_name || 'S')[0].toUpperCase());
   } catch (e) { /* silently fail profile load */ }
 }
 
@@ -1592,7 +1589,7 @@ function renderSongList() {
       <div class="song-row" onclick="toggleSong(${songIndex})">
         <input class="song-cb" aria-label="Select ${escHtml(s.title)} by ${escHtml(s.artist)}" type="checkbox" ${s.checked?'checked':''} onclick="event.stopPropagation()" onchange="toggleSong(${songIndex})">
         <div class="song-art">
-          ${s.imageUrl ? `<img src="${escHtml(s.imageUrl)}" alt="" loading="lazy">` : '🎵'}
+          ${safeHttpsUrl(s.imageUrl) ? `<img src="${escHtml(safeHttpsUrl(s.imageUrl))}" alt="" loading="lazy">` : '🎵'}
         </div>
         <div class="song-info">
           <div class="song-title">${escHtml(s.title)}</div>
@@ -1925,11 +1922,7 @@ async function loadSpotifyProfile() {
     const user = await res.json();
     setEl('spotify-user-name', user.display_name || user.id);
     const avatar = document.getElementById('spotify-avatar');
-    if (user.images?.[0]?.url) {
-      avatar.innerHTML = `<img src="${user.images[0].url}" alt="avatar">`;
-    } else {
-      avatar.textContent = (user.display_name || 'S')[0].toUpperCase();
-    }
+    setAvatarImage(avatar, user.images?.[0]?.url, (user.display_name || 'S')[0].toUpperCase());
   } catch (e) { /* silently fail profile load */ }
 }
 
@@ -1943,11 +1936,7 @@ async function loadYoutubeProfile() {
     const user = await res.json();
     setEl('yt-user-name', user.name || user.email || 'Connected');
     const avatar = document.getElementById('yt-avatar');
-    if (user.picture) {
-      avatar.innerHTML = `<img src="${user.picture}" alt="avatar">`;
-    } else {
-      avatar.textContent = (user.name || 'Y')[0].toUpperCase();
-    }
+    setAvatarImage(avatar, user.picture, (user.name || 'Y')[0].toUpperCase());
   } catch(e) { /* silently fail */ }
 }
 
@@ -2074,6 +2063,31 @@ function formatDuration(ms) {
 
 function escHtml(str) {
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function safeHttpsUrl(url) {
+  if (!url) return '';
+  try {
+    const parsed = new URL(String(url));
+    return parsed.protocol === 'https:' ? parsed.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function setAvatarImage(el, url, fallbackText) {
+  if (!el) return;
+  const safe = safeHttpsUrl(url);
+  if (safe) {
+    el.textContent = '';
+    const img = document.createElement('img');
+    img.src = safe;
+    img.alt = 'avatar';
+    img.referrerPolicy = 'no-referrer';
+    el.appendChild(img);
+  } else {
+    el.textContent = fallbackText;
+  }
 }
 
 function csvEsc(str) {
