@@ -799,6 +799,33 @@
     text-decoration: underline;
     text-decoration-style: dotted;
   }
+/* Signal Desk — appearance only */
+:root,:root[data-sb-theme="obsidian"]{--bg:#07060c;--bg2:#141321;--bg3:#141321;--bg4:#1d1b2f;--text:#f2efff;--text2:#b8b1d3;--text3:#9d95ba;--sb-accent:#9b8cff;--sb-accent2:#6ee7f5;--sb-glow:#9b8cff20}
+:root[data-sb-theme="biolum"]{--bg:#040911;--bg2:#101f2a;--bg3:#101f2a;--bg4:#162a36;--text:#e0fbff;--text2:#b4d5df;--text3:#99bac7;--sb-accent:#38bdf8;--sb-accent2:#7df9ff;--sb-glow:#38bdf820}
+:root[data-sb-theme="ultraviolet"]{--bg:#0a0612;--bg2:#201326;--bg3:#201326;--bg4:#2d1a36;--text:#ffe8f0;--text2:#d0b3d5;--text3:#bea1c4;--sb-accent:#c084fc;--sb-accent2:#ff87a0;--sb-glow:#c084fc20}
+:root[data-sb-theme="solar"]{--bg:#0c0705;--bg2:#241914;--bg3:#241914;--bg4:#302219;--text:#fff5e0;--text2:#dfc9ae;--text3:#cbb29b;--sb-accent:#fb923c;--sb-accent2:#fde047;--sb-glow:#fb923c20}
+:root[data-sb-theme="emerald"]{--bg:#040c09;--bg2:#12241d;--bg3:#12241d;--bg4:#1a332a;--text:#e6fff5;--text2:#b8dacb;--text3:#9dbfb0;--sb-accent:#34d399;--sb-accent2:#6ee7b7;--sb-glow:#34d39920}
+:root{color-scheme:dark;--spotify:#5de4a1;--spotify-dark:#36c482;--yt:#ff8189;--yt-dark:#ef6974;--amz:#ffc675;--amz-dark:#e8aa4b;--border:rgba(255,255,255,.14);--border2:#85819a;--radius:12px;--radius-sm:8px}
+body{background:radial-gradient(ellipse at 48% 0%,var(--sb-glow),transparent 60%),var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif}
+.app-shell{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+header{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1rem 1.5rem;padding:1.25rem clamp(1rem,3vw,2rem);background:var(--bg2);border-bottom:1px solid var(--border);backdrop-filter:none}
+.logo{min-width:0;gap:12px}.logo-icon{color:#0b0c12;background:linear-gradient(135deg,var(--sb-accent),var(--sb-accent2))}.logo-text h1{font-size:1.5rem}.logo-text p{font-size:.82rem;font-weight:400}.logo-text label{display:inline-flex;align-items:center;gap:.4rem;font-size:.75rem;color:var(--text2);flex-wrap:wrap}.logo-text a{color:var(--sb-accent2);text-decoration:underline;font-size:.78rem}
+.steps{flex-wrap:wrap;gap:.25rem;min-width:0}.step{font-size:.78rem}.step.done .step-num{color:#07120b}.service-pills{min-width:0;gap:.4rem}.pill{font-size:.76rem;padding:.25rem .6rem}
+.sb-appearance{display:flex;align-items:end;gap:.6rem;flex-wrap:wrap;justify-content:flex-end;min-width:0}.sb-appearance label{display:grid;gap:.22rem;color:var(--text2);font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}.sb-appearance select{border:1px solid var(--border2);border-radius:var(--radius-sm);min-height:36px;max-width:100%;padding:.35rem 1.65rem .35rem .55rem;background:var(--bg4);color:var(--text);font:inherit;font-size:.82rem;letter-spacing:normal;text-transform:none}
+.sb-signal{display:flex;align-items:center;gap:.7rem;min-width:0;overflow:hidden;margin:.9rem clamp(.9rem,3vw,2rem) 0;padding:.6rem .85rem;border:1px solid var(--border);border-left:3px solid var(--sb-accent);border-radius:var(--radius-sm);background:linear-gradient(90deg,var(--sb-glow),transparent 32%),var(--bg2)}.sb-signal-label{flex:none;color:var(--text2);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase}.sb-signal-pattern{flex:1;min-width:0;overflow:hidden;white-space:nowrap;color:var(--sb-accent2);font:600 .88rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.24em}.sb-signal-ascii{display:none}:root[data-sb-motif="ascii"] .sb-signal-dots{display:none}:root[data-sb-motif="ascii"] .sb-signal-ascii{display:inline}
+.setup-card{margin:1rem clamp(.9rem,3vw,2rem) 0;padding:1rem 1.25rem;background:var(--bg2)}.config-inputs{margin:1rem clamp(.9rem,3vw,2rem);gap:.65rem}.config-input{min-width:0;width:100%;background:var(--bg4)}
+main{flex:1 1 auto;grid-template-columns:minmax(0,1.1fr) minmax(245px,.72fr) minmax(0,1fr);height:auto;overflow:visible;align-items:start;gap:.8rem;padding:0 clamp(.9rem,3vw,2rem) 1.5rem}
+.panel,.center-panel{min-width:0;height:auto;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg2);box-shadow:0 8px 20px #0003;overflow:hidden}.panel:last-child{border-right:1px solid var(--border)}.panel-header{padding:1rem 1.15rem .85rem;background:var(--bg3)}.panel-title,.dest-section-title,.transfer-section h4{color:var(--text2);font-size:.78rem;letter-spacing:.08em}
+#spotify-connected-state{min-height:0}#song-list-wrap{overflow:auto;max-height:clamp(15rem,58vh,44rem)}.connect-area{padding:2rem 1rem}.connect-icon{border:1px solid var(--border2)}.connect-area p{max-width:27ch}.dest-section{min-width:0;padding:1.15rem;overflow-wrap:anywhere}.transfer-section{padding:1rem}
+.transfer-btn-full{min-height:52px;white-space:normal;border:1px solid var(--border);border-radius:var(--radius-sm);text-align:left}.transfer-btn-full div[style*="opacity"]{opacity:1!important;color:var(--text2)}.tbf-all{color:var(--spotify)}.tbf-yt{color:var(--yt)}.tbf-amz{color:var(--amz)}
+.btn{border-radius:var(--radius-sm);min-height:44px;max-width:100%;white-space:normal;text-align:center}.btn-sm{min-height:36px}.btn-spotify{color:#07120b}.btn-yt{color:#100507}.btn-amz{color:#160d04}.btn:disabled,.transfer-btn-full:disabled{opacity:1;background:var(--bg4);color:var(--text3);border:1px solid var(--border);cursor:not-allowed;transform:none!important}.btn:disabled div[style*="opacity"],.transfer-btn-full:disabled div[style*="opacity"]{color:var(--text3)}
+.search-input{border-radius:var(--radius-sm);min-height:44px;background:var(--bg4)}.stat-num,.song-duration,.count-badge,.success-stat-num{font-variant-numeric:tabular-nums}.song-row,.song-controls,.select-all-row,.user-bar{padding-left:1rem;padding-right:1rem}.song-row:focus-within{box-shadow:inset 3px 0 var(--sb-accent)}.song-cb,.select-all-row input{width:16px;height:16px}.alert{margin:.6rem .85rem;overflow-wrap:anywhere}.failed-header{flex-wrap:wrap;gap:.5rem}.failed-header>div{flex-wrap:wrap}.success-overlay{background:var(--bg);overflow:auto}.success-overlay h2{font-size:clamp(1.75rem,5vw,2.5rem)}.success-stat{min-width:125px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sb-accent2)!important;outline-offset:3px;box-shadow:none}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);align-items:stretch}#song-list-wrap{max-height:26rem}.center-panel{overflow:visible}}
+@media(max-width:580px){header{grid-template-columns:minmax(0,1fr);gap:.75rem}.sb-appearance{justify-content:flex-start}.sb-appearance select{min-height:44px}.sb-signal-label{display:none}.config-row label{min-width:0}.config-row{display:grid;grid-template-columns:minmax(0,1fr)}.mobile-bottom .btn{min-height:44px;font-size:.8rem}.mobile-bottom{padding:.7rem .9rem calc(.7rem + env(safe-area-inset-bottom,0px))}main{padding-bottom:calc(6rem + env(safe-area-inset-bottom,0px))}#song-list-wrap{max-height:24rem}}
+@media(min-width:581px) and (max-width:768px){main{padding-bottom:6rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.skeleton{animation:none!important}body>canvas{visibility:hidden!important}}
+@media(forced-colors:active){.sb-signal{display:none}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid Highlight!important}.panel,.center-panel,.sb-appearance select{border:1px solid CanvasText}}
 </style>
 </head>
 <body>
@@ -849,7 +876,10 @@
       <span>Amazon (CSV)</span>
     </div>
   </div>
+<div class="sb-appearance"><label for="sb-theme">Theme<select id="sb-theme"><option value="obsidian">Obsidian</option><option value="biolum">Biolum</option><option value="ultraviolet">Ultraviolet</option><option value="solar">Solar</option><option value="emerald">Emerald</option></select></label><label for="sb-motif">Motif<select id="sb-motif"><option value="dots">Dots</option><option value="ascii">ASCII</option></select></label></div>
 </header>
+<div class="sb-signal" aria-hidden="true"><span class="sb-signal-label">Source / route / library</span><span class="sb-signal-pattern"><span class="sb-signal-dots">· · • ● ● • · · • ● ◉ ● • · · • ● ● • · · • ● ◉ ● • · ·</span><span class="sb-signal-ascii">. : - = + * # * + = - : . . : - + # % # + - : . . : - = +</span></span></div>
+
 
 <!-- SETUP CARD -->
 <div class="setup-card" id="setup-card">
@@ -1176,6 +1206,30 @@
 </div>
 
 <!-- ════════════════ SCRIPT ════════════════ -->
+<script id="sb-appearance-script">
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const prefs = [
+    ['sb-theme', 'sbTheme', 'songbridge:appearance:theme:v1', ['obsidian','biolum','ultraviolet','solar','emerald'], 'obsidian'],
+    ['sb-motif', 'sbMotif', 'songbridge:appearance:motif:v1', ['dots','ascii'], 'dots']
+  ];
+  for (const [id, field, key, allowed, fallback] of prefs) {
+    const control = document.getElementById(id);
+    if (!control) continue;
+    const apply = (value, persist) => {
+      const next = allowed.includes(value) ? value : fallback;
+      root.dataset[field] = next;
+      control.value = next;
+      if (persist) { try { localStorage.setItem(key, next); } catch {} }
+    };
+    let saved;
+    try { saved = localStorage.getItem(key); } catch {}
+    apply(saved, false);
+    control.addEventListener('change', () => apply(control.value, true));
+  }
+})();
+</script>
 <script type="module">
 
 /* ─── CONFIG ─── */
