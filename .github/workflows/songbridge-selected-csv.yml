@@ -1,0 +1,43 @@
+name: SongBridge selected CSV native Blood 0.0.30 parity
+on:
+  push:
+    branches: ['experiment/blood-030-songbridge-selected-csv']
+    paths: ['tests/selected_csv_parity.mjs','tests/selected_csv_native.py','.github/workflows/songbridge-selected-csv.yml']
+permissions:
+  contents: read
+concurrency:
+  group: songbridge-selected-csv-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  selected-csv:
+    if: github.repository == 'JukeNews/songbridge' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-030-songbridge-selected-csv'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4f0d846a9e868509987282a70a450f88ad40d038
+          path: proof
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Build exact native ARM64 component and compare synthetic selected CSV
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -sm)" = 'Darwin arm64'
+          test "$(git -C proof rev-parse HEAD)" = 4f0d846a9e868509987282a70a450f88ad40d038
+          export DEVELOPER_DIR="$(xcode-select -p)"
+          export BLOOD_CC="$(xcrun --find clang)"
+          export SDKROOT="$(xcrun --show-sdk-path)"
+          "$BLOOD_CC" --version | grep -E 'Apple clang version (1[789]|[2-9][0-9])\.'
+          work="$(mktemp -d "$RUNNER_TEMP/songbridge-selected.XXXXXX")"
+          archive="$work/compiler.tar.gz"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-macos-arm64.tar.gz' -o "$archive"
+          printf '%s  %s\n' 302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed "$archive" | shasum -a 256 -c -
+          python3 -B tests/selected_csv_native.py proof "$archive" "$work"
+          node tests/selected_csv_parity.mjs index.html "$work/source/native-core"
