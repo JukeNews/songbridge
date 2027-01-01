@@ -1,0 +1,66 @@
+name: SongBridge Blood 0.0.30 Linux ARM64 standalone review package
+on:
+  push:
+    branches: ['experiment/blood-030-songbridge-native-linux-arm64-review']
+    paths:
+      - 'tests/native_linux_arm64_review.py'
+      - '.github/workflows/songbridge-native-linux-arm64-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: songbridge-native-linux-arm64-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  review-package:
+    if: github.repository == 'JukeNews/songbridge' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-030-songbridge-native-linux-arm64-review'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4f0d846a9e868509987282a70a450f88ad40d038
+          path: proof
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            /LICENSE
+            /blood/songbridge_core/
+            /blood/macos030/census_arm.py
+          sparse-checkout-cone-mode: false
+      - name: Exact native ARM64 build and actual extracted review-package qualification
+        id: proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -sm)" = 'Linux aarch64'
+          base=10039b7ce9d33a29f7855483f34ad3c29aa954c3
+          git merge-base --is-ancestor "$base" HEAD
+          test "$(git diff --name-status "$base" HEAD)" = "$(printf 'A\t.github/workflows/songbridge-native-linux-arm64-review.yml\nA\ttests/native_linux_arm64_review.py')"
+          test "$(git -C proof rev-parse HEAD)" = 4f0d846a9e868509987282a70a450f88ad40d038
+          export BLOOD_CC="$(command -v clang-18)"
+          "$BLOOD_CC" --version
+          "$BLOOD_CC" -dumpmachine | grep -E '^aarch64'
+          command -v ld.lld-18
+          work="$(mktemp -d "$RUNNER_TEMP/songbridge-native-arm64-review.XXXXXX")"
+          archive="$work/compiler.tar.gz"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-arm64.tar.gz' -o "$archive"
+          printf '%s  %s\n' db755c912a1de54152ba1cb7bebcc0cf7266356416df4f29e650df3bae96a387 "$archive" | sha256sum -c -
+          python3 -I -B tests/native_linux_arm64_review.py proof "$archive" "$work"
+          test "$(find "$work/out" -maxdepth 1 -type f | wc -l)" -eq 3
+          (cd "$work/out"; sha256sum -c ARCHIVE-SHA256SUMS.txt)
+          printf 'stage=%s\n' "$work/out" >> "$GITHUB_OUTPUT"
+      - name: Retain exact verified standalone review archive only, not a release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: SongBridge-Blood-0.0.30-Linux-ARM64-REVIEW
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            ${{ steps.proof.outputs.stage }}/SongBridge-Blood-0.0.30-Linux-ARM64-REVIEW.tar.gz
+            ${{ steps.proof.outputs.stage }}/ARCHIVE-SHA256SUMS.txt
+            ${{ steps.proof.outputs.stage }}/REVIEW-RECEIPT.json
