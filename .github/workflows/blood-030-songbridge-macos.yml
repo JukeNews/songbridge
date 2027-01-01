@@ -1,0 +1,37 @@
+name: SongBridge Blood 0.0.30 native macOS ARM64 component
+on:
+  push:
+    branches: ['experiment/blood-030-songbridge-macos']
+    paths: ['blood/macos030/**', '.github/workflows/blood-030-songbridge-macos.yml']
+permissions:
+  contents: read
+concurrency:
+  group: songbridge-blood-macos030-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-macos-arm64:
+    if: github.repository == 'JukeNews/songbridge' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-030-songbridge-macos'
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify official compiler and run native ARM64 synthetic component
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -sm)" = 'Darwin arm64'
+          export DEVELOPER_DIR="$(xcode-select -p)"
+          export BLOOD_CC="$(xcrun --find clang)"
+          export SDKROOT="$(xcrun --show-sdk-path)"
+          "$BLOOD_CC" --version | grep -E 'Apple clang version (1[789]|[2-9][0-9])\.'
+          xcodebuild -version
+          xcrun --show-sdk-path
+          work="$(mktemp -d "$RUNNER_TEMP/songbridge-mac030.XXXXXX")"
+          archive="$work/blood-macos-arm64.tar.gz"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-macos-arm64.tar.gz' -o "$archive"
+          printf '%s  %s\n' 302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed "$archive" | shasum -a 256 -c -
+          python3 -B blood/macos030/run.py "$archive" "$work"
