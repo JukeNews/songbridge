@@ -1,0 +1,70 @@
+name: SongBridge Blood 0.0.30 extended native Windows x64 package
+on:
+  push:
+    branches: ['experiment/blood-030-songbridge-windows-extended']
+    paths:
+      - 'blood/windows030-extended/**'
+      - '.github/workflows/blood-030-songbridge-windows-extended.yml'
+permissions:
+  contents: read
+concurrency:
+  group: songbridge-blood-030-windows-extended-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  narrow-windows-canary:
+    if: github.repository == 'JukeNews/songbridge' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-030-songbridge-windows-extended'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify official compiler and run isolated synthetic component tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ARCH -ne 'X64') { throw 'Expected native x64 runner' }
+          $scratch = Join-Path $env:RUNNER_TEMP ('song030-' + [Guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $scratch | Out-Null
+          $archive = Join-Path $scratch 'blood-0.0.30-windows-x86_64.zip'
+          Invoke-WebRequest -Uri 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-windows-x86_64.zip' -OutFile $archive
+          if ((Get-Item -LiteralPath $archive).Length -ne 117221685 -or (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant() -ne 'cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec') { throw 'Official archive checksum differs' }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = (& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1)
+          if (!$vs) { throw 'Visual Studio x64 tools absent' }
+          $dev = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
+          $setup = 'call "{0}" -no_logo -arch=x64 -host_arch=x64 >nul && set' -f $dev
+          $lines = & $env:ComSpec /d /c $setup
+          if ($LASTEXITCODE -ne 0) { throw 'Visual Studio environment setup failed' }
+          $allowed = 'PATH','INCLUDE','LIB','LIBPATH','VSINSTALLDIR','VCINSTALLDIR','VCToolsInstallDir','WindowsSdkDir','WindowsSDKVersion','UniversalCRTSdkDir','UCRTVersion','VSCMD_ARG_TGT_ARCH'
+          foreach ($line in $lines) {
+            if ($line -match '^([^=]+)=(.*)$' -and $allowed -contains $Matches[1]) {
+              [Environment]::SetEnvironmentVariable($Matches[1],$Matches[2],'Process')
+            }
+          }
+          if ($env:VSCMD_ARG_TGT_ARCH -ne 'x64') { throw 'Wrong SDK target' }
+          $clang = Get-Command clang.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+          $clangVersion = (& $clang.Source --version | Out-String)
+          if ($clangVersion -notmatch 'clang version (\d+)' -or [int]$Matches[1] -lt 16) { throw 'Clang 16+ required' }
+          Get-Command lld-link.exe -CommandType Application -ErrorAction Stop | Out-Null
+          $env:BLOOD_CC = $clang.Source
+          $python = Join-Path $env:pythonLocation 'python.exe'
+          $env:PYTHONUTF8='1'
+          & $python -X utf8 -B .\blood\windows030-extended\run_extended.py --verify-sources
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $narrowLog = Join-Path $scratch 'narrow.log'
+          & $python -X utf8 -B .\blood\windows030\run.py $archive (Join-Path $scratch 'toolchain') $scratch | Tee-Object -FilePath $narrowLog
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $python -X utf8 -B .\blood\windows030-extended\run_extended.py $scratch $narrowLog
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
