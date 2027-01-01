@@ -820,6 +820,8 @@ main{flex:1 1 auto;grid-template-columns:minmax(0,1.1fr) minmax(245px,.72fr) min
 .transfer-btn-full{min-height:52px;white-space:normal;border:1px solid var(--border);border-radius:var(--radius-sm);text-align:left}.transfer-btn-full div[style*="opacity"]{opacity:1!important;color:var(--text2)}.tbf-all{color:var(--spotify)}.tbf-yt{color:var(--yt)}.tbf-amz{color:var(--amz)}
 .btn{border-radius:var(--radius-sm);min-height:44px;max-width:100%;white-space:normal;text-align:center}.btn-sm{min-height:36px}.btn-spotify{color:#07120b}.btn-yt{color:#100507}.btn-amz{color:#160d04}.btn:disabled,.transfer-btn-full:disabled{opacity:1;background:var(--bg4);color:var(--text3);border:1px solid var(--border);cursor:not-allowed;transform:none!important}.btn:disabled div[style*="opacity"],.transfer-btn-full:disabled div[style*="opacity"]{color:var(--text3)}
 .search-input{border-radius:var(--radius-sm);min-height:44px;background:var(--bg4)}.stat-num,.song-duration,.count-badge,.success-stat-num{font-variant-numeric:tabular-nums}.song-row,.song-controls,.select-all-row,.user-bar{padding-left:1rem;padding-right:1rem}.song-row:focus-within{box-shadow:inset 3px 0 var(--sb-accent)}.song-cb,.select-all-row input{width:16px;height:16px}.alert{margin:.6rem .85rem;overflow-wrap:anywhere}.failed-header{flex-wrap:wrap;gap:.5rem}.failed-header>div{flex-wrap:wrap}.success-overlay{background:var(--bg);overflow:auto}.success-overlay h2{font-size:clamp(1.75rem,5vw,2.5rem)}.success-stat{min-width:125px}
+.song-check-target{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;cursor:pointer}.song-check-target:focus-within{outline:2px solid var(--sb-accent);outline-offset:-3px;border-radius:8px}.select-all-target{display:flex;gap:.65rem;align-items:center;min-height:44px;cursor:pointer}
+.success-overlay{justify-content:flex-start;justify-content:safe center;padding:clamp(.75rem,4vw,2rem);overscroll-behavior:contain}.success-overlay>*{flex-shrink:0}.success-overlay h2:focus-visible{outline:2px solid var(--sb-accent);outline-offset:4px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sb-accent2)!important;outline-offset:3px;box-shadow:none}
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);align-items:stretch}#song-list-wrap{max-height:26rem}.center-panel{overflow:visible}}
 @media(max-width:580px){header{grid-template-columns:minmax(0,1fr);gap:.75rem}.sb-appearance{justify-content:flex-start}.sb-appearance select{min-height:44px}.sb-signal-label{display:none}.config-row label{min-width:0}.config-row{display:grid;grid-template-columns:minmax(0,1fr)}.mobile-bottom .btn{min-height:44px;font-size:.8rem}.mobile-bottom{padding:.7rem .9rem calc(.7rem + env(safe-area-inset-bottom,0px))}main{padding-bottom:calc(6rem + env(safe-area-inset-bottom,0px))}#song-list-wrap{max-height:24rem}}
@@ -846,7 +848,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   </div>
 
   <div class="steps" id="step-indicator">
-    <div class="step active" id="step1">
+    <div class="step active" id="step1" aria-current="step">
       <span class="step-num">1</span>
       <span>Connect</span>
     </div>
@@ -965,7 +967,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
       <div class="song-controls" id="song-controls" style="display:none">
         <input class="search-input" id="search-input" aria-label="Search songs or artists" type="text" placeholder="Search songs or artists…" oninput="filterSongs()">
-        <span class="count-badge" id="count-badge">0 songs</span>
+        <span class="count-badge" id="count-badge" aria-live="polite">0 selected · 0 shown</span>
       </div>
 
       <div class="panel-body" id="song-list-wrap">
@@ -1179,9 +1181,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </main>
 
 <!-- SUCCESS OVERLAY -->
-<div class="success-overlay" id="success-overlay">
+<div class="success-overlay" id="success-overlay" role="dialog" aria-modal="true" aria-labelledby="success-title">
   <div style="font-size:4rem">🎉</div>
-  <h2>Transfer complete!</h2>
+  <h2 id="success-title" tabindex="-1">Transfer complete!</h2>
   <p>Your music has been moved. Time to enjoy it on any platform.</p>
   <div class="success-stats">
     <div class="success-stat">
@@ -1195,7 +1197,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   </div>
   <div style="display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center">
     <button class="btn btn-ghost" id="btn-dl-failed" onclick="downloadFailed()" style="display:none">Download failed songs</button>
-    <button class="btn btn-spotify" onclick="resetApp()">Done — Start Over</button>
+    <button class="btn btn-spotify" id="success-done" onclick="resetApp()">Done — Start Over</button>
   </div>
 </div>
 
@@ -1625,8 +1627,7 @@ function renderSongList() {
   const allChecked = state.filteredSongs.every(s => s.checked);
   let html = `
     <div class="select-all-row">
-      <input type="checkbox" id="cb-all" ${allChecked?'checked':''} onchange="toggleAll(this.checked)">
-      <label for="cb-all" style="cursor:pointer">Select all</label>
+      <label class="select-all-target"><input type="checkbox" id="cb-all" ${allChecked?'checked':''} onchange="toggleAll(this.checked)"> Select all shown</label>
     </div>
   `;
 
@@ -1641,7 +1642,7 @@ function renderSongList() {
 
     html += `
       <div class="song-row" onclick="toggleSong(${songIndex})">
-        <input class="song-cb" aria-label="Select ${escHtml(s.title)} by ${escHtml(s.artist)}" type="checkbox" ${s.checked?'checked':''} onclick="event.stopPropagation()" onchange="toggleSong(${songIndex})">
+        <label class="song-check-target" onclick="event.stopPropagation()"><input class="song-cb" aria-label="Select ${escHtml(s.title)} by ${escHtml(s.artist)}" type="checkbox" ${s.checked?'checked':''} onclick="event.stopPropagation()" onchange="toggleSong(${songIndex})"></label>
         <div class="song-art">
           ${safeHttpsUrl(s.imageUrl) ? `<img src="${escHtml(safeHttpsUrl(s.imageUrl))}" alt="" loading="lazy">` : '🎵'}
         </div>
@@ -1674,9 +1675,11 @@ window.toggleSong = function(idx) {
 };
 
 window.toggleAll = function(checked) {
+  const restoreFocus = document.activeElement?.id === 'cb-all';
   state.filteredSongs.forEach(s => { s.checked = checked; });
   renderSongList();
   updateCountBadge();
+  if (restoreFocus) document.getElementById('cb-all')?.focus({preventScroll:true});
 };
 
 /* ─── SEARCH / FILTER ─── */
@@ -1916,6 +1919,50 @@ window.downloadFailed = function() {
 };
 
 /* ─── SUCCESS OVERLAY ─── */
+let successReturnFocus = null, successBackground = [], successEpoch = 0;
+function focusableSuccess(overlay) {
+  return [...overlay.querySelectorAll('button:not([disabled])')].filter(b => b.getClientRects().length > 0);
+}
+function successKeys(e) {
+  const d = document.getElementById('success-overlay');
+  if (e.key === 'Escape') { e.preventDefault(); closeSuccessDialog(); return; }
+  if (e.key !== 'Tab') return;
+  const a = focusableSuccess(d);
+  if (!a.length) { e.preventDefault(); return; }
+  const i = a.indexOf(document.activeElement);
+  if (i < 0 || (e.shiftKey ? i === 0 : i === a.length - 1)) {
+    e.preventDefault(); a[e.shiftKey ? a.length - 1 : 0].focus();
+  }
+}
+function openSuccessDialog() {
+  const d = document.getElementById('success-overlay');
+  if (d.classList.contains('visible')) return false;
+  successReturnFocus = document.activeElement;
+  successEpoch++;
+  d.classList.add('visible');
+  successBackground = [...document.querySelectorAll('header,main,#setup-card,#config-inputs,.sb-signal,.mobile-bottom')].map(el => [el,el.inert]);
+  for (const [el] of successBackground) el.inert = true;
+  d.addEventListener('keydown',successKeys);
+  d.scrollTop = 0;
+  document.getElementById('success-title').focus({preventScroll:true});
+  return true;
+}
+function restoreSuccessFocus() {
+  const fallback = ['search-input','btn-transfer-sp','btn-transfer-yt','btn-connect-spotify','m-btn-yt'].map(id => document.getElementById(id));
+  const f = [successReturnFocus,...fallback].find(el => el?.isConnected && !el.disabled && el !== document.body && el.getClientRects().length > 0);
+  successReturnFocus = null;
+  f?.focus({preventScroll:true});
+}
+function closeSuccessDialog(restore = true) {
+  const d = document.getElementById('success-overlay');
+  if (!d.classList.contains('visible')) return;
+  d.classList.remove('visible');
+  d.removeEventListener('keydown',successKeys);
+  successEpoch++;
+  for (const [el,prior] of successBackground) el.inert = prior;
+  successBackground = [];
+  if (restore) restoreSuccessFocus();
+}
 function showSuccess() {
   setEl('success-added', state.successCount);
   setEl('success-failed', state.failedSongs.length);
@@ -1925,9 +1972,10 @@ function showSuccess() {
 
   document.getElementById('btn-dl-failed').style.display = state.failedSongs.length ? 'flex' : 'none';
 
-  document.getElementById('success-overlay').classList.add('visible');
-
-  if (typeof confetti !== 'function') return; // CDN blocked: overlay still works
+  if (!openSuccessDialog()) return;
+  const thisEpoch = successEpoch;
+  const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+  if (reduced() || typeof confetti !== 'function') return; // CDN blocked: overlay still works
   confetti({
     particleCount: 140,
     spread: 90,
@@ -1936,6 +1984,7 @@ function showSuccess() {
   });
 
   setTimeout(() => {
+    if (thisEpoch !== successEpoch || !document.getElementById('success-overlay').classList.contains('visible') || reduced() || typeof confetti !== 'function') return;
     confetti({
       particleCount: 60,
       angle: 60,
@@ -1952,7 +2001,7 @@ function showSuccess() {
 }
 
 window.resetApp = function() {
-  document.getElementById('success-overlay').classList.remove('visible');
+  closeSuccessDialog(false);
   state.songs.forEach(s => { s.ytStatus = null; });
   document.getElementById('failed-section').classList.remove('visible');
   state.failedSongs = [];
@@ -1965,6 +2014,7 @@ window.resetApp = function() {
   setEl('stat-success', 0);
   setEl('stat-failed', 0);
   setTransferButtonsDisabled(false);
+  restoreSuccessFocus();
 };
 
 /* ─── SPOTIFY PROFILE ─── */
@@ -2075,7 +2125,13 @@ function setTransferButtonsDisabled(disabled) {
 function updateCountBadge() {
   const total = state.filteredSongs.length;
   const checked = state.songs.filter(s => s.checked).length;
-  setEl('count-badge', `${checked} / ${total} songs`);
+  setEl('count-badge', `${checked} selected · ${total} shown`);
+  const shownChecked = state.filteredSongs.filter(s => s.checked).length;
+  const cb = document.getElementById('cb-all');
+  if (cb) {
+    cb.checked = total > 0 && shownChecked === total;
+    cb.indeterminate = shownChecked > 0 && shownChecked < total;
+  }
 }
 
 function updateSongStatuses() {
@@ -2093,6 +2149,8 @@ function updateStepIndicator(step) {
   for (let i = 1; i <= 3; i++) {
     const el = document.getElementById(`step${i}`);
     el.classList.remove('active','done');
+    el.removeAttribute('aria-current');
+    if (i === step) el.setAttribute('aria-current','step');
     if (i < step) el.classList.add('done');
     else if (i === step) el.classList.add('active');
   }
