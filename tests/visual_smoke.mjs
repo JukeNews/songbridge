@@ -111,7 +111,7 @@ async function exerciseResultCopy(call,evaluate){
    let targeted=false;for(let i=0;i<6;i++){await key('Tab','Tab',9);const f=(await snap()).focus;need(f.visible&&f.hit,'modal keyboard focus clipped');if(f.id===closeId){targeted=true;break}}
    need(targeted,'close summary not in modal tab order');await key('Enter','Enter',13);
   }
-  const after=await snap();need(!after.dialog.visible&&after.dialog.inert.every(v=>!v)&&after.focus.id==='search-input'&&after.focus.visible&&after.focus.hit&&after.providerSafe&&after.fetchAttempts===0&&after.outcome.controls.every(Boolean),'close summary failed focus/provider/disabled-control fence');
+  const after=await snap();need(!after.dialog.visible&&after.dialog.inert.every(v=>!v)&&after.focus.id==='search-input'&&after.focus.visible&&after.focus.hit&&after.providerSafe&&after.fetchAttempts===0&&after.outcome.controls.every(Boolean),'close summary failed focus/provider/disabled-control fence '+JSON.stringify({visible:after.dialog.visible,inert:after.dialog.inert,focus:after.focus,providerSafe:after.providerSafe,fetchAttempts:after.fetchAttempts,controls:after.outcome.controls}));
   need(JSON.stringify(after.outcome)===JSON.stringify(before.outcome),'Close Summary lost outcome/selection/progress/retry state');receipt.push({added,failed,provider,method,preserved:true,confetti:after.confetti,network:after.fetchAttempts});
  }
  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});return receipt;
