@@ -1,0 +1,53 @@
+name: SongBridge selected CSV native Blood 0.0.30 Linux x64 parity
+on:
+  push:
+    branches: ['experiment/blood-030-songbridge-selected-csv-linux-x64']
+    paths:
+      - 'tests/selected_csv_linux_x64.py'
+      - '.github/workflows/songbridge-selected-csv-linux-x64.yml'
+permissions:
+  contents: read
+concurrency:
+  group: songbridge-selected-csv-linux-x64-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  selected-csv-native-x64:
+    if: github.repository == 'JukeNews/songbridge' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-030-songbridge-selected-csv-linux-x64'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4f0d846a9e868509987282a70a450f88ad40d038
+          path: proof
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            /blood/songbridge_core/
+          sparse-checkout-cone-mode: false
+      - name: Build exact native x64 component and compare synthetic selected CSV
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -sm)" = 'Linux x86_64'
+          base=10039b7ce9d33a29f7855483f34ad3c29aa954c3
+          git merge-base --is-ancestor "$base" HEAD
+          test "$(git diff --name-status "$base" HEAD)" = "$(printf 'A\t.github/workflows/songbridge-selected-csv-linux-x64.yml\nA\ttests/selected_csv_linux_x64.py')"
+          test "$(git -C proof rev-parse HEAD)" = 4f0d846a9e868509987282a70a450f88ad40d038
+          export BLOOD_CC="$(command -v clang-18)"
+          "$BLOOD_CC" --version
+          "$BLOOD_CC" -dumpmachine | grep -E '^x86_64'
+          command -v ld.lld-18
+          work="$(mktemp -d "$RUNNER_TEMP/songbridge-selected-linux-x64.XXXXXX")"
+          archive="$work/compiler.tar.gz"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-x86_64.tar.gz' -o "$archive"
+          printf '%s  %s\n' 634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab "$archive" | sha256sum -c -
+          python3 -B tests/selected_csv_linux_x64.py proof "$archive" "$work"
+          sha256sum "$work/source/native-core" > "$work/native-sha256.txt"
+          TMPDIR="$work/tmp" node tests/selected_csv_parity.mjs index.html "$work/source/native-core"
+          sha256sum -c "$work/native-sha256.txt"
