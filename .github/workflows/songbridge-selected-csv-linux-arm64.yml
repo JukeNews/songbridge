@@ -1,0 +1,52 @@
+name: SongBridge selected CSV native Blood 0.0.30 Linux ARM64 parity
+on:
+  push:
+    branches: ['experiment/blood-030-songbridge-selected-csv-linux-arm64']
+    paths:
+      - 'tests/selected_csv_linux_arm64.py'
+      - 'tests/selected_csv_linux_arm64_profile.json'
+      - '.github/workflows/songbridge-selected-csv-linux-arm64.yml'
+permissions:
+  contents: read
+concurrency:
+  group: songbridge-selected-csv-linux-arm64-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  selected-csv-native-arm64:
+    if: github.repository == 'JukeNews/songbridge' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-030-songbridge-selected-csv-linux-arm64'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4f0d846a9e868509987282a70a450f88ad40d038
+          path: proof
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            /blood/songbridge_core/
+            /blood/macos030/census_arm.py
+          sparse-checkout-cone-mode: false
+      - name: Exact source native ARM64 build and synthetic browser-exporter comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -m)" = aarch64
+          test "$(git -C proof rev-parse HEAD)" = 4f0d846a9e868509987282a70a450f88ad40d038
+          export BLOOD_CC="$(command -v clang-18)"
+          "$BLOOD_CC" --version
+          "$BLOOD_CC" -dumpmachine | grep -E '^aarch64'
+          command -v ld.lld-18
+          work="$(mktemp -d "$RUNNER_TEMP/songbridge-selected-linux-arm64.XXXXXX")"
+          archive="$work/compiler.tar.gz"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-arm64.tar.gz' -o "$archive"
+          printf '%s  %s\n' db755c912a1de54152ba1cb7bebcc0cf7266356416df4f29e650df3bae96a387 "$archive" | sha256sum -c -
+          python3 -B tests/selected_csv_linux_arm64.py proof "$archive" "$work"
+          sha256sum "$work/source/native-core" > "$work/native-sha256.txt"
+          node tests/selected_csv_parity.mjs index.html "$work/source/native-core"
+          sha256sum -c "$work/native-sha256.txt"
