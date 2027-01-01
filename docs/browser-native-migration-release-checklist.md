@@ -47,6 +47,38 @@ For future staged browser packages with the exact reviewed helper, the source ex
 - [ ] Do not modify historical release files, force-push, remove tags, overwrite live assets, or bypass an updater rejection. A published correction would require a separately approved, newly versioned and qualified browser release.
 - [ ] Keep evidence separate: detached synthetic proofs, real native process receipts, temporary review artifacts, human live-account checks and actual publication are distinct. In this review, no account, real library, updater feed, installation, release, default-branch integration or site deployment was touched.
 
-## Distinct remaining optional native package gap
+## Native Linux ARM64 standalone review package — observed delivery gate
 
-The .30 Windows extended proof [53095038993](https://github.com/JukeNews/songbridge/actions/runs/53095038993) used a temporary exact ZIP and actual extracted CLI tests; the .30 macOS ARM64 proof [53090077220](https://github.com/JukeNews/songbridge/actions/runs/53090077220) used a temporary five-member tarball and actual extracted CLI tests. Neither retained downloadable Actions artifacts. Linux ARM64 [53101130485](https://github.com/JukeNews/songbridge/actions/runs/53101130485) proved native component and selected-export execution, not final extracted distributable packaging. Linux x64 [53103291069](https://github.com/JukeNews/songbridge/actions/runs/53103291069) proved the selected exporter and binary checksum, not a public package. Do not relabel the retained older .28 Windows candidate [52793047283](https://github.com/JukeNews/songbridge/actions/runs/52793047283/artifacts/18258997388) as .30; its Windows packer hardcodes .28 compiler and notice identities. A future nonpublishing standalone .30 review-package gate can use exact public source, current observed compiler/store, exact original product license and .30 upstream notices, safe fixed archive membership and actual extracted synthetic CLI execution. Keep it outside the stable browser feed and clearly label it review-only, unsigned where applicable. This is the missing **delivery** gate, not a reason to rerun already green component or browser tests now.
+**Completed 2027-01-01:** exact package-only candidate `db05a7089da9868ad4cec38794b91e359102bee0` (parent `10039b7ce9d33a29f7855483f34ad3c29aa954c3`), actual [run 53104347653](https://github.com/JukeNews/songbridge/actions/runs/53104347653), job 164444065763. This does not change the stable browser release contract.
+
+| Receipt | Exact value |
+|---|---|
+| Temporary Actions artifact | [18387513125](https://github.com/JukeNews/songbridge/actions/runs/53104347653/artifacts/18387513125) — expires 2027-01-08 07:03:46 UTC |
+| Outer Actions ZIP | 140780 bytes; SHA-256 `f2e030b0360251afeae28865bf30083e03fdc2be43a0e9aee0f2297ecc22d213` |
+| Inner archive | SongBridge-Blood-0.0.30-Linux-ARM64-REVIEW.tar.gz; 138885 bytes; SHA-256 `2e41f50d1b8b1f07775dbfcec15785e78d9cfc386f27bef52c2f727cc32e065f` |
+| Extracted executable | songbridge-core-linux-arm64; 232920 bytes; SHA-256 `96750e283e92c2aae59b645ca0585ef1fc17ff270b174d7996770e0c6f2791e6` (identical to earlier exact ARM selected-export build) |
+| Runtime scope | Actual Ubuntu 24.04 ARM64, glibc 2.39, native ELF64 AArch64 machine 183; interpreter /lib/ld-linux-aarch64.so.1; dynamic libc.so.6 only |
+| Compiler | Blood 0.0.30 (#a0f93d20, store vintage #0a10e4f8); SHA-256 `6619fcfba4e84a667992238244ff1f5ee4976969926751c405ee6ff948d14f4e` |
+| Compiler archive | SHA-256 `db755c912a1de54152ba1cb7bebcc0cf7266356416df4f29e650df3bae96a387` |
+| Matching standard-store fingerprint | `07907a13f59d6c757905e263680cfd702aa2190943c924c059077da155757414` |
+
+The outer temporary Actions artifact contains only the inner review archive, ARCHIVE-SHA256SUMS.txt and REVIEW-RECEIPT.json. Verify each outer/inner hash against the corresponding file, not against the other archive. The inner exact flat package contained eight regular files:
+
+| Name | Bytes | SHA-256 |
+|---|---:|---|
+| songbridge-core-linux-arm64 | 232920 | `96750e283e92c2aae59b645ca0585ef1fc17ff270b174d7996770e0c6f2791e6` |
+| LICENSE | 5183 | `36d211c1b71c7cfd2835a4a5d9963f2d2cb72bafc827461a4a75e05f90f2e46e` |
+| BLOOD-LICENSE | 1064 | `b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021` |
+| BLOOD-THIRD-PARTY-NOTICES.md | 28216 | `0be1dcd249c70068ec305d9ce9412d53a1934e66acb0cf0da09eec11f6a68f50` |
+| BLOOD-UNICODE-LICENSE.txt | 1995 | `e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96` |
+| BUILD.json | 1793 | `2e7d28fa791216f50f5226e5133e7d28bea23e850ed428dc722f757697a4b47a` |
+| README.txt | 1009 | `59c2345393bf6e4cd76d3207622942000cf0002415082b1456612ecb7a614360` |
+| SHA256SUMS.txt | 589 | `1da1244cd409c251c1d17adc71bb8538dbafd35b03778a357888d109c48825df` |
+
+Actual archive extraction used exclusive files in a fresh path with spaces and non-ASCII characters. The job independently matched membership, sizes, modes (executable 0755, others 0644), product/compiler notices, post-extraction checksums and native ELF identity. All **22/22** canonical synthetic subprocess cases ran against the extracted executable, including regular file/stdin, UTF-8, inclusive 16 MiB and 50,000-row boundaries, malformed inputs, missing file and overflow. The executable and archive hashes remained unchanged. No repeated selected-export proof was needed. The final receipt was emitted only after this actual success.
+
+This archive is a standalone unsigned review candidate for the observed native environment, not a Linux-wide portability claim, signed distribution, actual browser feature, user installation or released version. No provider connection, actual library, account, compiler/store payload, browser updater/feed, live site, release or tag is included or changed. The temporary artifact is subject to expiry; this durable receipt does not imply download continuity.
+
+## Remaining optional native-package delivery scope
+
+The .30 Windows extended proof [53095038993](https://github.com/JukeNews/songbridge/actions/runs/53095038993) used a temporary exact ZIP and actual extracted CLI tests; .30 macOS ARM64 proof [53090077220](https://github.com/JukeNews/songbridge/actions/runs/53090077220) used a temporary five-member tarball and actual extracted CLI tests. Neither retained downloadable Actions artifacts. Linux x64 [53103291069](https://github.com/JukeNews/songbridge/actions/runs/53103291069) proved the selected exporter and binary checksum, not a retained public package. The older .28 Windows artifact [52793047283](https://github.com/JukeNews/songbridge/actions/runs/52793047283/artifacts/18258997388) is not .30; its packer hardcodes the historical compiler/notice identities. These are delivery and additional-runtime coverage distinctions, not observed defects in the existing green candidates. If a later separately approved task requires those review artifacts, use their own exact platform/compiler receipts and do not attach them to the browser stable feed. No additional rerun or publication for this documentation update.
