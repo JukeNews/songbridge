@@ -10,7 +10,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
 const html=readFileSync(join(root,'index.html'),'utf8');
 const mod=html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
-need(mod&&sha(mod)==='e458bd47f066fa8b07026228f0f182d4828ac8c9934bf76c7e700c02e095101c','operation module changed');
+need(mod&&sha(mod)==='d59d4d9d179b2a9030db55c9273f4c7c0973594fbc3381d6061950c68ab54cfa','operation module changed');
 
 const LIBRARY_SUFFIX=String.raw`
 // Fixture-only, appended to generated temp file after exact real module. Never ship.

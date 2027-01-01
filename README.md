@@ -7,6 +7,7 @@ A lightweight, client-side, single-file web app to transfer your music library d
 - **Spotify → Spotify (Account-to-Account):** Copy liked songs to a second Spotify account by exact track ID in batches of up to 40 URIs ([Spotify Save Items to Library](https://developer.spotify.com/personal/documentation/web-api/reference/save-library-items)). Uses `show_dialog=true` so you can sign into a different account cleanly while preserving your source token in `sessionStorage`.
 - **Spotify → YouTube Music:** Search and like selected Spotify songs in YouTube Music via the YouTube Data API v3. Uses multi-query matching (title+artist, with album, artist-first) and scores results for better accuracy; retries failed tracks with one click.
 - **Spotify → Amazon Music (CSV):** Export selected tracks as a `.csv` file for import into Amazon Music tools.
+- **Appearance & accessibility:** Choose one of five themes and dots or ASCII motifs, with saved appearance preferences, responsive layout, and keyboard-accessible controls.
 - **Zero-server PKCE OAuth:** Runs entirely in your browser; serve locally on a loopback address or use HTTPS.
 - **Robustness:** Skips null/local tracks from Spotify, persists Client IDs in `localStorage`, and guards optional confetti.
 
@@ -61,6 +62,8 @@ Only a clean main branch can fast-forward to the exact commit you approved.
 Rebuild or restart after updating. No dependencies are installed automatically.
 In a downloaded copy, or with `--release`, only stable numeric releases are offered.
 Without `--stage`, approval opens the official release page for manual review.
+
+If your current downloaded companion's `--help` does not list `--stage` (for example, v1.1.1), first download the staging-capable package manually from the official release page. The old companion cannot stage the first update for you.
 
 For verified, optional automatic package staging, run `python -I update_check.py --release --watch --stage`.
 It checks on launch and every 24 hours while open, then asks before downloading a newer

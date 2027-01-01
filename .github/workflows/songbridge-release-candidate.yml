@@ -1,0 +1,65 @@
+name: SongBridge v1.2.0 candidate qualification (no release)
+on:
+  push:
+    branches: ['experiment/songbridge-v1.2.0-candidate']
+permissions:
+  contents: read
+concurrency:
+  group: songbridge-release-candidate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  candidate:
+    if: github.repository == 'JukeNews/songbridge' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/songbridge-v1.2.0-candidate'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Preserve exact committed LF bytes on Windows
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Read historically published v1.1.1 source by exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 36965367b6136c571a9c7df3acc9012c81fc842d
+          path: qualification-legacy-source
+          persist-credentials: false
+      - name: Version-relative synthetic application and updater tests
+        run: node --test tests/appearance.test.mjs tests/accessibility.test.mjs tests/songbridge.test.mjs
+      - name: Version-relative update companion tests
+        run: python -I -B -m unittest discover -s tests -p test_update_check.py -v
+      - name: Actual exact flat release candidate and detached future version, offline filesystem proof
+        run: python -I -B tests/release_pack_qualification.py qualification-legacy-source "${{ runner.temp }}/songbridge-v120-qualification"
+      - name: Actual Chrome manual same-origin switch using versioned candidate
+        if: runner.os == 'Linux'
+        run: node tests/release_switch_qualification.mjs "${{ runner.temp }}/songbridge-v120-qualification"
+      - name: Actual Chrome all visual and populated interaction regressions, synthetic only
+        if: runner.os == 'Linux'
+        run: node tests/visual_smoke.mjs "${{ runner.temp }}/songbridge-v120-visual"
+      - name: Retain candidate dry-run archive, not a GitHub release
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: songbridge-v1.2.0-candidate-four-assets-only
+          if-no-files-found: error
+          retention-days: 2
+          path: |
+            ${{ runner.temp }}/songbridge-v120-qualification/bootstrap-v1.2.0/index.html
+            ${{ runner.temp }}/songbridge-v120-qualification/bootstrap-v1.2.0/update_check.py
+            ${{ runner.temp }}/songbridge-v120-qualification/bootstrap-v1.2.0/LICENSE
+            ${{ runner.temp }}/songbridge-v120-qualification/bootstrap-v1.2.0/SHA256SUMS.txt
+      - name: Retain actual synthetic-only visual captures
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: songbridge-v1.2.0-candidate-visuals
+          if-no-files-found: error
+          retention-days: 2
+          path: ${{ runner.temp }}/songbridge-v120-visual/*.png

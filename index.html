@@ -2270,7 +2270,7 @@ function setupUpdates() {
       const { tag_name: tag, draft, prerelease } = await response.json();
       if (!toggle.checked || draft || prerelease || !/^v\d+\.\d+\.\d+$/.test(tag)) return;
       const parts = tag.slice(1).split('.').map(Number);
-      const current = [1, 1, 1];
+      const current = [1, 2, 0];
       const index = parts.findIndex((part, i) => part !== current[i]);
       if (index < 0 || parts[index] < current[index]) return;
       link.href = 'https://github.com/JukeNews/songbridge/releases/tag/' + tag;

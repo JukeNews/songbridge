@@ -14,7 +14,7 @@ import urllib.request
 import webbrowser
 
 PROJECT = "songbridge"
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 ROOT = Path(__file__).resolve().parent
 URL = "https://github.com/JukeNews/" + PROJECT
 

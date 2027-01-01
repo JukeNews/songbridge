@@ -11,7 +11,16 @@ S = importlib.util.spec_from_file_location('songbridge_update',Path(__file__).re
 u = importlib.util.module_from_spec(S)
 S.loader.exec_module(u)
 
-def fixture(tag='v1.1.2', release_id=123):
+CURRENT = u.version(u.VERSION)
+def numbered_tag(v):
+    return 'v' + '.'.join(map(str,v))
+CURRENT_TAG = numbered_tag(CURRENT)
+NEXT_TAG = numbered_tag((*CURRENT[:2], CURRENT[2]+1))
+LATER_TAG = numbered_tag((*CURRENT[:2], CURRENT[2]+10))
+PRE_TAG = numbered_tag((CURRENT[0]+2,0,0))
+DRAFT_TAG = numbered_tag((CURRENT[0]+1,0,0))
+
+def fixture(tag=NEXT_TAG, release_id=123):
     v = tag.removeprefix('v')
     numbers = ', '.join(v.split('.'))
     payload = {'index.html':f'<!doctype html><script>const current = [{numbers}];</script><p>synthetic only</p>'.encode(), 'update_check.py':f'VERSION = "{v}"\n# synthetic not executed\n'.encode(), 'LICENSE':b'synthetic license\n'}
@@ -28,11 +37,11 @@ class StageTests(unittest.TestCase):
             seen.append(url.rsplit('/',1)[1]);return b[seen[-1]]
         self.assertEqual(u.collect_verified(p,f),b)
         self.assertEqual(seen,['SHA256SUMS.txt',*u.DATA_FILES])
-        self.assertIsNone(u.stable_plan([fixture('v1.1.1')[0]]))
-        self.assertEqual(u.stable_plan([r,fixture('v1.1.10')[0]])['tag'],'v1.1.10')
-        pre,_=fixture('v9.0.0');pre['prerelease']=True
-        draft,_=fixture('v8.0.0');draft['draft']=True
-        self.assertEqual(u.stable_plan([draft,pre,r])['tag'],'v1.1.2')
+        self.assertIsNone(u.stable_plan([fixture(CURRENT_TAG)[0]]))
+        self.assertEqual(u.stable_plan([r,fixture(LATER_TAG)[0]])['tag'],LATER_TAG)
+        pre,_=fixture(PRE_TAG);pre['prerelease']=True
+        draft,_=fixture(DRAFT_TAG);draft['draft']=True
+        self.assertEqual(u.stable_plan([draft,pre,r])['tag'],NEXT_TAG)
     def test_reject_invalid_release_identity(self):
         for change in ('url','digest','sizebool','duplicate','missing','extra','state','flags','page','idbool'):
             r,b=fixture(); a=r['assets'][0]
@@ -51,7 +60,7 @@ class StageTests(unittest.TestCase):
         r,_=fixture(); q=copy.deepcopy(r);q['id']+=1
         with self.assertRaises(RuntimeError):u.stable_plan([r,q])
     def test_no_downgrade_if_newest_malformed(self):
-        r,_=fixture();q,_=fixture('v1.2.0');q['assets']=[]
+        r,_=fixture();q,_=fixture(LATER_TAG);q['assets']=[]
         with self.assertRaises(RuntimeError):u.stable_plan([r,q])
     def test_manifest_rejects_duplicate_paths_and_api_disagreement(self):
         r,b=fixture();p=u.stable_plan([r]); m=b['SHA256SUMS.txt']
@@ -72,7 +81,7 @@ class StageTests(unittest.TestCase):
                 u.validate_package_version(p,changed)
         u.validate_package_version(p,b)
     def test_redirect_policy(self):
-        a=u.asset_url('v1.1.2','index.html'); c='https://release-assets.githubusercontent.com/example?sig=synthetic'
+        a=u.asset_url(NEXT_TAG,'index.html'); c='https://release-assets.githubusercontent.com/example?sig=synthetic'
         self.assertTrue(u.allowed_download_url(a,a,True))
         self.assertTrue(u.allowed_download_url(c,a,True))
         self.assertFalse(u.allowed_download_url(c,u.RELEASES_API,False))
@@ -86,11 +95,11 @@ class StageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             parent=Path(tmp).resolve(); old=parent/'original';old.mkdir();(old/'index.html').write_bytes(b'old copy')
             d=u.stage_update(False,parent=parent,get_feed=lambda:[r],fetch=f,ask=lambda *_:True)
-            self.assertEqual(d,parent/'SongBridge-v1.1.2')
+            self.assertEqual(d,parent/('SongBridge-'+NEXT_TAG))
             self.assertEqual((old/'index.html').read_bytes(),b'old copy')
             self.assertEqual(set(p.name for p in d.iterdir()),set(b)|{'UPDATE-RECEIPT.json'})
             self.assertEqual([(d/n).read_bytes() for n in b],list(b.values()))
-            self.assertEqual(json.loads((d/'UPDATE-RECEIPT.json').read_text())['tag'],'v1.1.2')
+            self.assertEqual(json.loads((d/'UPDATE-RECEIPT.json').read_text())['tag'],NEXT_TAG)
             seen.clear()
             self.assertIsNone(u.stage_update(False,parent=parent,get_feed=lambda:[r],fetch=f,ask=lambda *_:True))
             self.assertFalse(seen)

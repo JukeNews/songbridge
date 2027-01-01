@@ -177,21 +177,44 @@ test('irrelevant matches and quota errors do not trigger likes', async()=>{
 });
 
 test('checking releases is opt-in and only links to newer stable versions', async () => {
-  let daily, calls = 0, tag = 'v1.0.0';
+  const markers = [...sourceOfFunction('setupUpdates').matchAll(/const current = \[(\d+), (\d+), (\d+)\];/g)];
+  assert.equal(markers.length, 1);
+  const version = markers[0].slice(1).map(Number);
+  const currentTag = 'v' + version.join('.');
+  const nextTag = 'v' + [...version.slice(0,2),version[2]+1].join('.');
+  const previous = [...version];
+  let p = previous.length-1;
+  while (p >= 0 && previous[p] === 0) p--;
+  assert.ok(p >= 0, 'release version must be greater than zero');
+  previous[p]--;
+  for (let i=p+1; i<previous.length; i++) previous[i]=0;
+  let daily, calls = 0, tag = 'v'+previous.join('.'), draft = false, prerelease = false;
   const toggle = { addEventListener() {} }, link = { hidden: true };
   const setup = new Function('document', 'setInterval', 'fetch', 'localStorage',
     sourceOfFunction('setupUpdates') + '\nsetupUpdates();');
   setup({ getElementById: id => id === 'check-updates' ? toggle : link },
     fn => { daily = fn; }, async () => {
       calls++;
-      return { ok: true, json: async () => ({ tag_name: tag }) };
+      return { ok: true, json: async () => ({ tag_name: tag, draft, prerelease }) };
     }, { getItem: () => null });
   await daily();
   assert.equal(calls, 0);
   toggle.checked = true;
   await daily();
   assert.equal(link.hidden, true);
-  tag = 'v1.12.0';
+  tag = currentTag;
   await daily();
-  assert.equal(link.href, 'https://github.com/JukeNews/songbridge/releases/tag/v1.12.0');
+  assert.equal(link.hidden, true);
+  tag = nextTag;
+  draft = true;
+  await daily();
+  assert.equal(link.hidden, true);
+  draft = false;
+  prerelease = true;
+  await daily();
+  assert.equal(link.hidden, true);
+  prerelease = false;
+  await daily();
+  assert.equal(link.hidden, false);
+  assert.equal(link.href, 'https://github.com/JukeNews/songbridge/releases/tag/' + nextTag);
 });
