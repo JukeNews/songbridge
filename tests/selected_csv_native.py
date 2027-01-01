@@ -33,6 +33,7 @@ def main():
  cc=Path(os.environ["BLOOD_CC"]);sdk=os.environ["SDKROOT"];need(Path(sdk).is_dir(),"SDK absent")
  env={"HOME":str(work/"home"),"TMPDIR":str(work/"tmp"),"PATH":str(cc.parent)+":/usr/bin:/bin:/usr/sbin","SDKROOT":sdk,"DEVELOPER_DIR":os.environ["DEVELOPER_DIR"],"BLOOD_TOOLCHAIN":"local","BLOOD_STD_STORE":str(tc/"std-store"),"BLOOD_CC":str(cc),"BLOOD_PKG_CACHE":str(work/"cache"),"BLOOD_OFFLINE":"1","BLOOD_NO_VERDICT_CACHE":"1","SOURCE_DATE_EPOCH":"0"}
  b=tc/"blood";need(run([b,"--version"],env,sub).strip()==BANNER,"banner")
+ run([b,"check","--offline"],env,sub)
  exe=sub/"native-core";run([b,"--frozen","build","--release","--offline","-o",exe],env,sub);arm(exe)
  deps=run(["/usr/bin/otool","-L",exe],env,sub)
  for line in deps.splitlines()[1:]:need(line.strip().startswith(("/usr/lib/","/System/Library/")),"unexpected non-system dependency")
