@@ -826,6 +826,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);align-items:stretch}#song-list-wrap{max-height:26rem}.center-panel{overflow:visible}}
 @media(max-width:580px){header{grid-template-columns:minmax(0,1fr);gap:.75rem}.sb-appearance{justify-content:flex-start}.sb-appearance select{min-height:44px}.sb-signal-label{display:none}.config-row label{min-width:0}.config-row{display:grid;grid-template-columns:minmax(0,1fr)}.mobile-bottom .btn{min-height:44px;font-size:.8rem}.mobile-bottom{padding:.7rem .9rem calc(.7rem + env(safe-area-inset-bottom,0px))}main{padding-bottom:calc(6rem + env(safe-area-inset-bottom,0px))}#song-list-wrap{max-height:24rem}}
 @media(min-width:581px) and (max-width:768px){main{padding-bottom:6rem}}
+@media(max-width:768px){
+ .mobile-bottom{position:static;bottom:auto;left:auto;right:auto;z-index:auto;display:flex;flex-wrap:wrap;gap:.5rem;padding:.7rem .9rem calc(.7rem + env(safe-area-inset-bottom,0px));backdrop-filter:none}
+ .mobile-bottom .btn{min-width:0;min-height:44px;overflow-wrap:anywhere}
+ main{padding-bottom:1rem}
+ .song-title,.song-artist{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+}
+@media(max-width:420px){
+ .song-row{padding-inline:.5rem;gap:.35rem}
+ .song-art{width:30px;height:30px}
+ .song-check-target{flex:0 0 44px}
+ .song-status{width:12px}
+ .user-bar{flex-wrap:wrap;gap:.45rem}
+ .logo-text{min-width:0;overflow-wrap:anywhere}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.skeleton{animation:none!important}body>canvas{visibility:hidden!important}}
 @media(forced-colors:active){.sb-signal{display:none}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid Highlight!important}.panel,.center-panel,.sb-appearance select{border:1px solid CanvasText}}
 </style>
@@ -991,7 +1005,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
         <span class="transfer-btn-icon">⇄</span>
         <div>
           <div>Add to Spotify Account</div>
-          <div style="font-size:.65rem;opacity:.7;font-weight:400">Saves exact tracks (50/batch)</div>
+          <div style="font-size:.65rem;opacity:.7;font-weight:400">Saves exact tracks (40/batch)</div>
         </div>
       </button>
       <button class="transfer-btn-full tbf-yt" id="btn-transfer-yt" onclick="transferToYoutube()" disabled>
@@ -1058,7 +1072,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
       </div>
       <div class="stat-card">
         <div class="stat-num red" id="stat-failed">0</div>
-        <div class="stat-label">Not found</div>
+        <div class="stat-label">Not added</div>
       </div>
     </div>
 
@@ -1159,7 +1173,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
         </div>
         <div class="import-step">
           <div class="import-step-num">2</div>
-          <div class="import-step-text">Go to <a href="https://soundiiz.com" target="_blank" rel="noopener noreferrer" class="import-step-text a">soundiiz.com</a> or <a href="https://www.tunemusic.com" target="_blank" rel="noopener noreferrer">tunemusic.com</a> (both are free)</div>
+          <div class="import-step-text">Go to <a href="https://soundiiz.com" target="_blank" rel="noopener noreferrer" class="import-step-text a">soundiiz.com</a> or <a href="https://www.tunemusic.com" target="_blank" rel="noopener noreferrer">tunemusic.com</a></div>
         </div>
         <div class="import-step">
           <div class="import-step-num">3</div>
@@ -1183,8 +1197,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <!-- SUCCESS OVERLAY -->
 <div class="success-overlay" id="success-overlay" role="dialog" aria-modal="true" aria-labelledby="success-title">
   <div style="font-size:4rem">🎉</div>
-  <h2 id="success-title" tabindex="-1">Transfer complete!</h2>
-  <p>Your music has been moved. Time to enjoy it on any platform.</p>
+  <h2 id="success-title" tabindex="-1">Transfer results</h2>
+  <p id="success-summary">Review the tracks added and the tracks that could not be added. Your source library is unchanged.</p>
   <div class="success-stats">
     <div class="success-stat">
       <div class="success-stat-num" id="success-added" style="color:var(--spotify)">0</div>
@@ -1192,11 +1206,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     </div>
     <div class="success-stat" id="success-failed-wrap">
       <div class="success-stat-num" id="success-failed" style="color:#ff6666">0</div>
-      <div class="success-stat-label">Not found</div>
+      <div class="success-stat-label">Not added</div>
     </div>
   </div>
   <div style="display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center">
-    <button class="btn btn-ghost" id="btn-dl-failed" onclick="downloadFailed()" style="display:none">Download failed songs</button>
+    <button class="btn btn-ghost" id="btn-dl-failed" onclick="downloadFailed()" style="display:none">Download tracks not added</button>
+    <button class="btn btn-ghost" id="success-close" onclick="dismissSuccess()">Close summary</button>
     <button class="btn btn-spotify" id="success-done" onclick="resetApp()">Done — Start Over</button>
   </div>
 </div>
@@ -1963,7 +1978,12 @@ function closeSuccessDialog(restore = true) {
   successBackground = [];
   if (restore) restoreSuccessFocus();
 }
+window.dismissSuccess = function() { closeSuccessDialog(); };
 function showSuccess() {
+  const failed = state.failedSongs.length;
+  const added = state.successCount;
+  setEl('success-title', failed > 0 ? (added > 0 ? 'Transfer finished with issues' : 'No songs added') : (added > 0 ? 'Transfer finished' : 'No transfer results'));
+  setEl('success-summary', 'Review the tracks added and the tracks that could not be added. Your source library is unchanged.');
   setEl('success-added', state.successCount);
   setEl('success-failed', state.failedSongs.length);
   setEl('success-label', state.lastTransfer === 'spotify'
@@ -1975,7 +1995,7 @@ function showSuccess() {
   if (!openSuccessDialog()) return;
   const thisEpoch = successEpoch;
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
-  if (reduced() || typeof confetti !== 'function') return; // CDN blocked: overlay still works
+  if (added <= 0 || failed > 0 || reduced() || typeof confetti !== 'function') return; // CDN blocked: overlay still works
   confetti({
     particleCount: 140,
     spread: 90,
@@ -1984,7 +2004,7 @@ function showSuccess() {
   });
 
   setTimeout(() => {
-    if (thisEpoch !== successEpoch || !document.getElementById('success-overlay').classList.contains('visible') || reduced() || typeof confetti !== 'function') return;
+    if (thisEpoch !== successEpoch || !document.getElementById('success-overlay').classList.contains('visible') || state.successCount <= 0 || state.failedSongs.length > 0 || reduced() || typeof confetti !== 'function') return;
     confetti({
       particleCount: 60,
       angle: 60,
