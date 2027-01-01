@@ -1,0 +1,52 @@
+# SongBridge — planned migration and release checklist (not executed)
+
+Reviewed 2027-01-01. This is a proposed operator checklist based on existing detached evidence. Neither release publication nor updater/network use is authorized by this document. Keep the current browser site, installed copies, default branch and release feed unchanged until an independent rollout decision.
+
+## 1. Select the correct product and candidate
+
+- [ ] Browser stable package: exact version-aligned v1.2.0 candidate at `3749a58f4ed198553e3ac5faf7fd7e03b9468a5d`, not the selected-CSV proof branch, old stable package or an arbitrary newer checkout. Its Linux/Windows package qualification [53099406971](https://github.com/JukeNews/songbridge/actions/runs/53099406971) passed 31 application tests, 10 staging tests and nine detached package negatives per host. Real Linux Chrome manual same-origin switching and synthetic visual/interaction checks also passed.
+- [ ] Preserve the [separate four-host native component proof ledger](blood-030-selected-csv-proof-ledger.md). The optional Blood component accepts explicit local JSON/file or stdin and emits CSV; it is not the browser application, provider connection or updater. Its build and selected-export proofs do not imply browser integration.
+- [ ] Before any approved integration, compare exact changes against the then-current public default branch and all three version markers. The reviewed main has app/companion 1.1.1 but package.json 1.0.0; the reviewed detached candidate has all three 1.2.0. If the intended source or published bytes differ from the tested commit, qualify the changed source before the rollout.
+
+## 2. Stable browser release contract (future release operator)
+
+Release evidence must identify the exact flat package, not a CI artifact ZIP, source archive, library or executable. The reviewed four-member browser payload is:
+
+| Name | Bytes | SHA-256 |
+|---|---:|---|
+| index.html | 85534 | `36e981c2519ff6776ffd79968785c4327774731d061e0e47ccf49efd64cd52f9` |
+| update_check.py | 14583 | `1ed1b6e776d70669f25446e12de12c4ed95d680444bf96712f0b2d0daf0e9d21` |
+| LICENSE | 5183 | `36d211c1b71c7cfd2835a4a5d9963f2d2cb72bafc827461a4a75e05f90f2e46e` |
+| SHA256SUMS.txt | 233 | `0c182dbad57bdd0ba4d4b1f71e7469330537fe49137f2ebbd94238c5b88f3ea8` |
+
+- [ ] Use the immutable candidate source and independently check the exact output bytes. Its temporary [four-asset CI download](https://github.com/JukeNews/songbridge/actions/runs/53099406971/artifacts/18385322462) expires 2027-01-03 06:16:54 UTC. The outer artifact ZIP has a different hash and is not a release asset. No download continuity after expiry is promised.
+- [ ] If the owner later authorizes a stable release, use the canonical numeric browser tag with matching embedded version and exactly these four file names, no additional uploaded assets, valid official SHA-256 metadata, and the exact manifest digest/size and file hashes. Independently verify the released bytes and identity, not only the draft or generated files. Treat any wrong name, duplicate, missing file, wrong version, stale hash or inconsistent metadata as HOLD. This step is not performed here.
+- [ ] Keep native-only packages on a separately identified product/channel. The reviewed updater chooses the numerically highest stable release and then insists on its exact four-asset browser contract (`update_check.py` lines 103-142 at the v1.2.0 candidate). Adding a native executable ZIP to the same browser stable release, or publishing a newer native-only stable release on that same feed, blocks browser staging. A separate feed/product is the safest long-term option. The existing selector excludes drafts and prereleases and does not parse suffix tags as stable browser versions; preserving that distinction is essential. Do not create a tag or prerelease merely to satisfy this checklist.
+- [ ] A future explicit product-selection extension, if desired, needs isolated tests for unrelated newer releases, duplicate/extra assets, malformed highest compatible release, version/digest disagreement and no downgrade. Do not loosen checksum or package identity checks to make unrelated assets pass.
+
+## 3. Manual first upgrade from v1.1.1 (future user-guided operation)
+
+The historical v1.1.1 helper's actual staging attempt exited 2 because it lacks `--stage`. Do not call that option on the old helper or represent first migration as automatic.
+
+- [ ] Finish ongoing transfers; retain the entire old folder unchanged as the fallback. Record the exact previously registered loopback **scheme, host and port** used by the browser and provider redirect configuration. Do not read or export credentials, tokens or user-library contents.
+- [ ] Only after approval and verification, obtain the four exact browser assets from the intended stable release into a new sibling directory. Verify the files and version markers before serving. Do not overwrite the old directory or launch a download automatically.
+- [ ] Close the old browser tab and stop only its old local server after transfers finish. Start the new folder's local server on the **same** loopback host/port, then manually open the same origin. For a standard existing `http://127.0.0.1:8000/` setup the equivalent local command is `python -m http.server 8000 --bind 127.0.0.1` from the new folder. This is an example, not permission to assume port 8000 or alter an existing server. A different hostname or port is a different origin.
+- [ ] Confirm the app opens and user-visible configuration and appearance are as expected. Actual detached Chrome checks preserved synthetic configuration and visual preferences at the same origin, but a different port deliberately preserved none. Do not claim real authorization tokens, provider sessions, or library transfers have been preserved without explicit separately authorized evidence. Do not copy browser profiles or tokens to make an origin-mismatch test pass.
+
+## 4. Subsequent staging-capable browser package upgrade
+
+For future staged browser packages with the exact reviewed helper, the source exposes `--release --stage --check` (metadata-only, no prompt or asset staging) and `--release --stage` (requires explicit interactive approval before fetching/staging). Neither is executed now. Explicit `--release` matters in a Git checkout: ordinary source-update mode is a distinct fast-forward process and is not stable-package staging.
+
+- [ ] Review the reported official version/asset identities; no changes when no newer valid browser package exists. Approval is for one exact observed package, not an unspecified future version. The reviewed helper rereads metadata after approval and after download, verifies asset byte lengths and official SHA-256, manifest and embedded versions, and writes only a new exclusive sibling folder.
+- [ ] A complete staging success has `UPDATE-RECEIPT.json` describing all four verified assets. A directory collision is untouched; a partial/corrupt staging folder without a valid matching success receipt must not be launched. Preserve it for diagnosis rather than silently deleting or overwriting it.
+- [ ] Manually switch after finishing transfers, retaining the prior working folder and exact origin. The reviewed helper never installs over the live folder, starts the server or launches the browser. Its `--watch` option is a running daily check, not an always-running installed service; do not activate it without the intended user scope.
+
+## 5. Rollback and stop conditions
+
+- [ ] If integrity, version, browser origin or behavior is uncertain, stop the new instance, keep both folders, and restart the previously working folder/server on the same local origin if the owner requests rollback. Revalidate the old package identity and report any separate browser-storage/provider state uncertainty. Do not promise rollback of external transfers or browser database state.
+- [ ] Do not modify historical release files, force-push, remove tags, overwrite live assets, or bypass an updater rejection. A published correction would require a separately approved, newly versioned and qualified browser release.
+- [ ] Keep evidence separate: detached synthetic proofs, real native process receipts, temporary review artifacts, human live-account checks and actual publication are distinct. In this review, no account, real library, updater feed, installation, release, default-branch integration or site deployment was touched.
+
+## Distinct remaining optional native package gap
+
+The .30 Windows extended proof [53095038993](https://github.com/JukeNews/songbridge/actions/runs/53095038993) used a temporary exact ZIP and actual extracted CLI tests; the .30 macOS ARM64 proof [53090077220](https://github.com/JukeNews/songbridge/actions/runs/53090077220) used a temporary five-member tarball and actual extracted CLI tests. Neither retained downloadable Actions artifacts. Linux ARM64 [53101130485](https://github.com/JukeNews/songbridge/actions/runs/53101130485) proved native component and selected-export execution, not final extracted distributable packaging. Linux x64 [53103291069](https://github.com/JukeNews/songbridge/actions/runs/53103291069) proved the selected exporter and binary checksum, not a public package. Do not relabel the retained older .28 Windows candidate [52793047283](https://github.com/JukeNews/songbridge/actions/runs/52793047283/artifacts/18258997388) as .30; its Windows packer hardcodes .28 compiler and notice identities. A future nonpublishing standalone .30 review-package gate can use exact public source, current observed compiler/store, exact original product license and .30 upstream notices, safe fixed archive membership and actual extracted synthetic CLI execution. Keep it outside the stable browser feed and clearly label it review-only, unsigned where applicable. This is the missing **delivery** gate, not a reason to rerun already green component or browser tests now.
