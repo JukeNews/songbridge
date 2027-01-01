@@ -24,7 +24,7 @@ function connection(child){let id=0,buf=Buffer.alloc(0),closed=false;const pendi
 }
 const dims=[['obsidian-desktop',1440,900,'obsidian','dots'],['biolum-tablet',768,900,'biolum','ascii'],['solar-mobile',390,844,'solar','dots'],['emerald-narrow',320,800,'emerald','ascii'],['ultraviolet-desktop',1280,800,'ultraviolet','ascii']];
 const reports=[];
-for(const [name,w,h,theme,motif] of dims){const temp=mkdtempSync(join(tmpdir(),'songbridge-cdp-'));let child;
+for(const [name,w,h,theme,motif] of dims){const temp=mkdtempSync(join(dirname(out),'songbridge-cdp-'));let child;
  try{
   const url=pathToFileURL(join(temp,'index.html')).href;writeFileSync(join(temp,'index.html'),html);
   child=spawn(chrome,['--headless=new','--disable-gpu','--disable-extensions','--disable-background-networking','--no-first-run','--no-default-browser-check','--host-resolver-rules=MAP * ~NOTFOUND',`--user-data-dir=${join(temp,'profile')}`,'--remote-debugging-pipe','about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});
@@ -38,8 +38,8 @@ for(const [name,w,h,theme,motif] of dims){const temp=mkdtempSync(join(tmpdir(),'
   need(data.innerWidth===w&&data.innerHeight===h&&data.dpr===1,`viewport mismatch ${name}: ${JSON.stringify(data)}`);
   need(data.theme===theme&&data.motif===motif&&data.themeVisible&&data.motifVisible,`appearance mismatch ${name}`);
   need(data.rootScroll<=data.clientWidth+1&&data.bodyScroll<=data.clientWidth+1&&data.bad.length===0,`overflow ${name}: ${JSON.stringify(data)}`);
-  const s=await call('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false});const png=Buffer.from(s.data,'base64');need(png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&png.length>10000,'invalid PNG');const sw=png.readUInt32BE(16),sh=png.readUInt32BE(20);need(sw===w&&sh===h,`actual screenshot dimensions ${sw}x${sh}`);writeFileSync(join(out,name+'.png'),png,{flag:'wx'});reports.push({name,width:sw,height:sh,sha256:sha(png),dom:data});
+  const s=await call('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false});const png=Buffer.from(s.data,'base64');need(png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&png.length>10000,'invalid PNG');const sw=png.readUInt32BE(16),sh=png.readUInt32BE(20);need(sw===w&&sh===h,`actual screenshot dimensions ${sw}x${sh}`);writeFileSync(join(out,name+'.png'),png,{flag:'wx'});const row={name,width:sw,height:sh,sha256:sha(png),dom:data};reports.push(row);console.log(JSON.stringify({captured:row}));
   await send('Target.closeTarget',{targetId});await send('Browser.close').catch(()=>{});
- }finally{if(child&&child.exitCode===null&&child.signalCode===null){child.kill();await Promise.race([new Promise(r=>child.once('exit',r)),delay(5000)]);if(child.exitCode===null&&child.signalCode===null){child.kill('SIGKILL');await Promise.race([new Promise(r=>child.once('exit',r)),delay(3000)])}}rmSync(temp,{recursive:true,force:true,maxRetries:8,retryDelay:250});}
+ }finally{if(child&&child.exitCode===null&&child.signalCode===null){child.kill();await Promise.race([new Promise(r=>child.once('exit',r)),delay(5000)]);if(child.exitCode===null&&child.signalCode===null){child.kill('SIGKILL');await Promise.race([new Promise(r=>child.once('exit',r)),delay(3000)])}}/* The disposable runner owns cleanup. Browser subprocesses may still close profile databases after Chrome exits. Do not upload these synthetic profiles. */}
 }
 console.log(JSON.stringify({scope:'real local headless Chrome CSS viewport and same-page capture; synthetic disconnected only',screenshots:reports}));
