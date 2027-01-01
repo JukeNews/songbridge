@@ -60,5 +60,20 @@ In a Git checkout, review the displayed comparison before typing `yes`.
 Only a clean main branch can fast-forward to the exact commit you approved.
 Rebuild or restart after updating. No dependencies are installed automatically.
 In a downloaded copy, or with `--release`, only stable numeric releases are offered.
-Approval opens the official release page. Choose and install the appropriate package there.
-No response means no installation. The checker never asks for account details.
+Without `--stage`, approval opens the official release page for manual review.
+
+For verified, optional automatic package staging, run `python -I update_check.py --release --watch --stage`.
+It checks on launch and every 24 hours while open, then asks before downloading a newer
+stable release to a fresh sibling folder. Each package is checked against GitHub's
+release asset sizes and SHA-256 digests and its exact SHA256SUMS.txt.
+Both application and companion version markers must match the stable release tag.
+These integrity checks are not a publisher signature or malware scan.
+Missing or inconsistent integrity metadata stops the stage; no files are replaced.
+Use `--release --stage --check` for a report only.
+When a complete new package is ready, finish active transfers, close the current tab
+and stop the old server; switch to the new folder and serve it at the same registered
+loopback origin (for example, `python -m http.server 8000 --bind 127.0.0.1`).
+The old folder remains available as a rollback. Do not start a partially staged package.
+The hosted app still only offers a review link; deployment is owner-managed, and the
+browser cannot silently overwrite a downloaded HTML file or reload an active transfer.
+No response means no download or installation. The checker never asks for account details.

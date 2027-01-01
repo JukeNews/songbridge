@@ -1,0 +1,27 @@
+name: SongBridge isolated staged updater checks
+on:
+  push:
+    branches: ['experiment/songbridge-safe-updater']
+    paths: ['update_check.py','tests/test_update_check.py','README.md','.github/workflows/songbridge-updater.yml']
+permissions:
+  contents: read
+concurrency:
+  group: songbridge-updater-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  synthetic:
+    if: github.repository == 'JukeNews/songbridge' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/songbridge-safe-updater'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify actual synthetic update staging without network or accounts
+        run: python -I -B -m unittest discover -s tests -p test_update_check.py -v
+      - name: Existing browser and transfer unit regressions
+        run: node --test tests/appearance.test.mjs tests/accessibility.test.mjs tests/songbridge.test.mjs
